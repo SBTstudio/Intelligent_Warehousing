@@ -21,7 +21,7 @@
 
 </div>
 
-![千斯仓储](preview.png)
+![千斯仓储](preview-qiansi.png)
 
 ---
 
