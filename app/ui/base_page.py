@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QLabel, QVBoxLayout, QWidget
 
 from app.ui.theme import COLORS
 
@@ -18,15 +18,25 @@ class WorkPage(QWidget):
     def __init__(self, title: str, hint: str, parent=None):
         super().__init__(parent)
         self.setObjectName("WorkPage")
-        self.setStyleSheet(f"QWidget#WorkPage {{ background: {COLORS['bg']}; }}")
+        self.setStyleSheet("QWidget#WorkPage { background: transparent; }")
 
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(30, 24, 30, 22)
-        outer.setSpacing(6)
+        outer.setContentsMargins(36, 24, 36, 20)
+        outer.setSpacing(5)
 
-        heading = QLabel(title)
-        heading.setObjectName("PageTitle")
-        outer.addWidget(heading)
+        if title:
+            micro = QLabel("QIANSI / WAREHOUSE TERMINAL")
+            micro.setObjectName("MicroLabel")
+            outer.addWidget(micro)
+
+            heading = QLabel(title)
+            heading.setObjectName("PageTitle")
+            outer.addWidget(heading)
+
+            rule = QFrame()
+            rule.setFixedSize(32, 3)
+            rule.setStyleSheet(f"background: {COLORS['cyan']}; border: none;")
+            outer.addWidget(rule)
 
         if hint:
             note = QLabel(hint)

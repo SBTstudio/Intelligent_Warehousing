@@ -16,7 +16,7 @@
 [![Release](https://img.shields.io/github/v/release/SBTstudio/Intelligent_Warehousing)](https://github.com/SBTstudio/Intelligent_Warehousing/releases/latest)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
-[功能](#功能一览) · [截图](#界面预览) · [快速开始](#快速开始) · [算法](#核心算法) · [文档](#文档) · [发布说明](docs/RELEASE_v1.0.7.md)
+[功能](#功能一览) · [截图](#界面预览) · [快速开始](#快速开始) · [算法](#核心算法) · [文档](#文档) · [发布说明](docs/RELEASE_v1.0.8.md)
 
 </div>
 
@@ -543,6 +543,7 @@ S001,青岛啤酒,饮料,3.20,5.50
 - [x] v1.0.5：收银台选中加入、应用内检查更新
 - [x] v1.0.6：SKU 软删除 / 恢复
 - [x] v1.0.7：千斯仓储品牌、方向性购物篮、复杂小票、DeepSeek Search / Fetch、演示数据更新
+- [x] v1.0.8：千斯仓储界面重做（纸墨/信号青/全直角/墨黑数据面板）
 - [ ] v1.1：手动逐行录入（需求 2.4.3）、按周聚合的 XYZ 判断
 - [ ] v1.2：按内存自动推荐模型档位、API 用量统计
 - [ ] v2.0：客户画像与相似用户陈列优化（M14，需真实会员数据）
@@ -561,7 +562,7 @@ S001,青岛啤酒,饮料,3.20,5.50
 | [功能拆解与开发路线](docs/功能拆解与开发路线.md) | 历史规划与工时 |
 | [开发分工与进度](docs/开发分工与进度.md) | 两人分工、复盘、答辩分工 |
 | [5 分钟演示脚本](docs/演示脚本.md) | 答辩现场演示流程与追问答案 |
-| [发布说明 v1.0.7](docs/RELEASE_v1.0.7.md) | 千斯仓储 + 深度分析 + DeepSeek 联网 |
+| [发布说明 v1.0.7](docs/RELEASE_v1.0.8.md) | 千斯仓储 + 深度分析 + DeepSeek 联网 |
 | [发布说明 v1.0.6](docs/RELEASE_v1.0.6.md) | SKU 删除 + 收银台改进 |
 | [发布说明 v1.0.5](docs/RELEASE_v1.0.5.md) | 收银台改进 + 应用内更新 |
 | [发布说明 v1.0.4](docs/RELEASE_v1.0.4.md) | 收银台 + 首页版本 |

@@ -87,7 +87,7 @@ QPushButton#CheckoutButton {
     color: #101110;
     border: 1px solid #101110;
     border-left: 4px solid #101110;
-    font-family: "DIN Condensed", "Bahnschrift Condensed", "Arial Narrow";
+    font-family: "DIN Condensed", "Avenir Next Condensed", "Arial Narrow";
     font-size: 20px;
     font-weight: 700;
     padding: 10px 18px;
@@ -132,14 +132,14 @@ QTableWidget {
 }
 QTableWidget::item { padding: 5px 7px; }
 QHeaderView::section {
-    background: #DCDDD6;
-    color: #101110;
+    background: #101110;
+    color: #F5F5F0;
     border: none;
-    border-bottom: 1px solid #101110;
-    border-right: 1px solid #C9CBC5;
+    border-bottom: 2px solid #14D0D0;
+    border-right: 1px solid #333733;
     padding: 8px 7px;
     font-size: 11px;
-    font-family: "SF Mono", "Menlo", "Consolas", monospace;
+    font-family: "Menlo", "Courier New";
     font-weight: 600;
 }
 QTableCornerButton::section { background: #DCDDD6; border: none; }
@@ -195,10 +195,44 @@ QTextEdit, QPlainTextEdit {
 
 QLabel#PageTitle {
     font-family: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif;
-    font-size: 30px;
+    font-size: 38px;
     font-weight: 700;
     color: #101110;
 }
+QLabel#MicroLabel {
+    color: #4A4C48;
+    font-family: "Menlo", "Courier New";
+    font-size: 8px;
+    letter-spacing: 1px;
+}
+QLabel#DisplayTitle {
+    font-family: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif;
+    font-size: 34px;
+    font-weight: 700;
+    color: #101110;
+}
+QLabel#DisplayNumber {
+    font-family: "DIN Condensed", "Avenir Next Condensed", "Arial Narrow";
+    font-size: 38px;
+    font-weight: 700;
+    color: #101110;
+}
+QLabel#InkTitle {
+    font-family: "DIN Condensed", "Avenir Next Condensed", "Arial Narrow";
+    font-size: 20px;
+    font-weight: 700;
+    color: #F5F5F0;
+    letter-spacing: 1px;
+}
+QLabel#InkText { color: #B8BDB8; font-size: 11px; }
+QLabel#InkNumber {
+    font-family: "DIN Condensed", "Avenir Next Condensed", "Arial Narrow";
+    font-size: 30px;
+    font-weight: 700;
+    color: #F5F5F0;
+}
+QWidget#InkPanel { background: #101110; border: 1px solid #101110; }
+QWidget#PaperPanel { background: #F2F2EC; border: 1px solid #101110; }
 QLabel#PageHint { font-size: 12px; color: #4A4C48; }
 QLabel#SectionTitle {
     font-family: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif;
@@ -227,7 +261,7 @@ QLabel#Banner {
 
 QListWidget { background: transparent; border: none; outline: none; }
 QListWidget::item {
-    height: 48px;
+    height: 54px;
     padding-left: 18px;
     border-radius: 0;
     margin: 0;

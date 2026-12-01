@@ -143,7 +143,7 @@ class CashierPage(WorkPage):
         total_row.addStretch(1)
         self.lbl_total = QLabel("合计 ¥0.00")
         self.lbl_total.setStyleSheet(
-            'font-family: "DIN Condensed","Bahnschrift Condensed","Arial Narrow";'
+            'font-family: "DIN Condensed","Avenir Next Condensed","Arial Narrow";'
             "font-size: 26px; font-weight: 700; color: #101110;"
         )
         total_row.addWidget(self.lbl_total)
@@ -213,6 +213,7 @@ class CashierPage(WorkPage):
             layout = QHBoxLayout(container)
             layout.setContentsMargins(2, 1, 2, 1)
             add = QPushButton("加入")
+            add.setProperty("variant", "ghost")
             add.setFixedHeight(28)
             add.clicked.connect(
                 lambda checked=False, sku=product["sku_id"]: self._add_sku(

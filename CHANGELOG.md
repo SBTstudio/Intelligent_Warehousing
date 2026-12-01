@@ -3,6 +3,24 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.0.8] - 2026-12-01
+
+千斯仓储界面完整重做。
+
+### Changed
+
+- 首页改为开放式数据条 + 墨黑 TODAY FLOW + 纸面 FIELD NOTES；
+- 侧栏改为黑色书脊 + 纸面导航 + 英文微标签；
+- 全局改为纸墨 / 信号青 / 全直角主题；
+- 表头改为墨黑底，状态栏改为工程化细线；
+- 加入纸纹网格、等高线、QIANSI 水印与红色印章；
+- 收银台改为深色小票 + 信号青结账按钮。
+
+### Added
+
+- 新增 `app/ui/widgets/paper_root.py` 纸面背景；
+- 新增 `design/qiansi/ui-review.png` 和 `REVIEW.md` UI 复盘。
+
 ## [1.0.7] - 2026-12-01
 
 千斯仓储品牌、方向性购物篮、复杂演示数据与 DeepSeek 联网。
@@ -216,6 +234,7 @@
 - 暂未打包 exe / dmg。
 - 示例数据日销量波动较大，XYZ 分类多为 Z；文档中已说明。
 
+[1.0.8]: https://github.com/SBTstudio/Intelligent_Warehousing/releases/tag/v1.0.8
 [1.0.7]: https://github.com/SBTstudio/Intelligent_Warehousing/releases/tag/v1.0.7
 [1.0.6]: https://github.com/SBTstudio/Intelligent_Warehousing/releases/tag/v1.0.6
 [1.0.5]: https://github.com/SBTstudio/Intelligent_Warehousing/releases/tag/v1.0.5

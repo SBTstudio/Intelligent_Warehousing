@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import contextlib
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QFrame,
@@ -33,6 +33,7 @@ from app.ui.page_replenish import ReplenishPage
 from app.ui.page_report import ReportPage
 from app.ui.page_settings import SettingsPage
 from app.ui.theme import COLORS
+from app.ui.widgets.paper_root import PaperRoot
 from app.ui.worker import FunctionWorker, stop_worker
 from app.version import APP_VERSION
 
@@ -60,9 +61,8 @@ class MainWindow(QMainWindow):
         if icon_path.exists():
             self.setWindowIcon(QIcon(str(icon_path)))
 
-        central = QWidget()
+        central = PaperRoot()
         central.setObjectName("Root")
-        central.setStyleSheet(f"QWidget#Root {{ background: {COLORS['bg']}; }}")
         self.setCentralWidget(central)
 
         layout = QHBoxLayout(central)
@@ -164,7 +164,7 @@ class MainWindow(QMainWindow):
 
         brand = QLabel(APP_NAME_EN)
         brand.setStyleSheet(
-            'color: #101110; font-family: "DIN Condensed","Bahnschrift Condensed",'
+            'color: #101110; font-family: "DIN Condensed","Avenir Next Condensed",'
             '"Arial Narrow"; font-size: 24px; font-weight: 700;'
             "padding-left: 18px; letter-spacing: 2px; background: transparent;"
         )
@@ -180,9 +180,44 @@ class MainWindow(QMainWindow):
         self.nav = QListWidget()
         self.nav.setFocusPolicy(Qt.NoFocus)
         self.nav.setSpacing(0)
+        english = [
+            "COMMAND", "CASHIER", "INGEST", "INVENTORY",
+            "BASKET", "SUPPLY", "REPORT", "CONFIG",
+        ]
         for index, label in enumerate(NAV_LABELS, start=1):
-            item = QListWidgetItem(f"{index:02d}   {label}")
+            item = QListWidgetItem()
+            item.setSizeHint(QSize(158, 54))
             self.nav.addItem(item)
+            row = QWidget()
+            row.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+            row.setAutoFillBackground(False)
+            row.setStyleSheet("background: transparent;")
+            row_layout = QHBoxLayout(row)
+            row_layout.setContentsMargins(16, 6, 4, 6)
+            row_layout.setSpacing(9)
+            num = QLabel(f"{index:02d}")
+            num.setFixedWidth(20)
+            num.setStyleSheet(
+                "color: #006A6A; font-family: Menlo, monospace; font-size: 8px;"
+                "background: transparent;"
+            )
+            text_col = QVBoxLayout()
+            text_col.setContentsMargins(0, 0, 0, 0)
+            text_col.setSpacing(0)
+            cn = QLabel(label)
+            cn.setStyleSheet(
+                "color: #101110; font-size: 12px; background: transparent;"
+            )
+            en = QLabel(english[index - 1])
+            en.setStyleSheet(
+                "color: #6C706A; font-family: Menlo, monospace; font-size: 7px;"
+                "background: transparent;"
+            )
+            text_col.addWidget(cn)
+            text_col.addWidget(en)
+            row_layout.addWidget(num, 0, Qt.AlignTop)
+            row_layout.addLayout(text_col, 1)
+            self.nav.setItemWidget(item, row)
         layout.addWidget(self.nav, 1)
 
         line = QFrame()

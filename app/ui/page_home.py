@@ -8,6 +8,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtWidgets import (
     QDialog,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QMessageBox,
@@ -125,43 +126,78 @@ class HomePage(WorkPage):
     navigate = Signal(str)
 
     def __init__(self):
-        super().__init__(
-            "首页",
-            f"欢迎使用{APP_NAME}。你可以直接从收银台开始营业，也可以先导入数据做分析。",
-        )
+        super().__init__("", "")
         self.setWindowTitle("首页")
 
+        # ---------- 报头 ----------
         hero = QWidget()
-        hero.setObjectName("Hero")
-        hero.setStyleSheet(
-            f"QWidget#Hero {{ background: {COLORS['bg']};"
-            f" border-bottom: 1px solid {COLORS['ink']};"
-            f" border-left: 4px solid {COLORS['cyan']}; }}"
+        hero.setStyleSheet("QWidget { background: transparent; }")
+        hero_row = QHBoxLayout(hero)
+        hero_row.setContentsMargins(0, 4, 0, 10)
+        hero_row.setSpacing(20)
+
+        left = QVBoxLayout()
+        left.setSpacing(3)
+        micro = QLabel("OPERATIONS OVERVIEW / 今日营业")
+        micro.setObjectName("MicroLabel")
+        left.addWidget(micro)
+        title = QLabel("今日营业")
+        title.setObjectName("DisplayTitle")
+        title.setStyleSheet(
+            'font-family: "Songti SC","STSong","SimSun",serif;'
+            "font-size: 46px; font-weight: 700; color: #101110;"
         )
-        hero_layout = QVBoxLayout(hero)
-        hero_layout.setContentsMargins(24, 20, 24, 20)
-        hero_layout.setSpacing(4)
-        hello = QLabel("今天也把库存管明白")
-        hello.setStyleSheet(
-            f"color: {COLORS['ink']}; font-family: 'Songti SC','STSong','SimSun',serif;"
-            "font-size: 30px; font-weight: 700;"
-        )
+        left.addWidget(title)
+        en = QLabel("QIANSI WAREHOUSE TERMINAL")
+        en.setObjectName("MicroLabel")
+        left.addWidget(en)
+        rule = QFrame()
+        rule.setFixedSize(64, 3)
+        rule.setStyleSheet(f"background: {COLORS['cyan']}; border: none;")
+        left.addWidget(rule)
         sub = QLabel("收银、建档、补货、分析，都在一个软件里完成。")
         sub.setStyleSheet(f"color: {COLORS['muted']}; font-size: 12px;")
-        hero_layout.addWidget(hello)
-        hero_layout.addWidget(sub)
+        left.addWidget(sub)
+        hero_row.addLayout(left, 1)
+
+        right = QVBoxLayout()
+        right.setAlignment(Qt.AlignRight | Qt.AlignTop)
+        watermark = QLabel("QIANSI")
+        watermark.setStyleSheet(
+            'color: #D5D8D1; font-family: "DIN Condensed","Avenir Next Condensed";'
+            "font-size: 58px; font-weight: 700; letter-spacing: 3px;"
+        )
+        right.addWidget(watermark, 0, Qt.AlignRight)
+        seal = QLabel("千")
+        seal.setObjectName("Seal")
+        seal.setAlignment(Qt.AlignCenter)
+        seal.setFixedSize(34, 34)
+        seal.setStyleSheet(
+            "color: #B01F14; border: 2px solid #B01F14;"
+            'font-family: "Songti SC","STSong","SimSun",serif; font-size: 18px;'
+            "background: transparent;"
+        )
+        right.addWidget(seal, 0, Qt.AlignRight)
+        hero_row.addLayout(right, 0)
         self.body.addWidget(hero)
 
-        stats = QHBoxLayout()
-        stats.setSpacing(10)
-        self.stat_products = self._stat_card("商品数", "0")
-        self.stat_stock = self._stat_card("库存总量", "0")
-        self.stat_orders = self._stat_card("累计订单", "0")
-        self.stat_events = self._stat_card("库存变动", "0")
-        for card in (self.stat_products, self.stat_stock, self.stat_orders, self.stat_events):
-            stats.addWidget(card)
-        self.body.addLayout(stats)
+        # ---------- 数据条（不做卡片） ----------
+        strip = QWidget()
+        strip.setObjectName("DataStrip")
+        strip.setStyleSheet(
+            "QWidget#DataStrip { background: transparent;"
+            " border-top: 1px solid #101110; border-bottom: 1px solid #101110; }"
+        )
+        strip_row = QHBoxLayout(strip)
+        strip_row.setContentsMargins(0, 10, 0, 10)
+        strip_row.setSpacing(0)
+        self.val_products = self._data_cell(strip_row, "01 / PRODUCTS", "商品", "0")
+        self.val_stock = self._data_cell(strip_row, "02 / STOCK", "库存", "0")
+        self.val_orders = self._data_cell(strip_row, "03 / ORDERS", "订单", "0")
+        self.val_events = self._data_cell(strip_row, "04 / SIGNAL", "库存变动", "0")
+        self.body.addWidget(strip)
 
+        # ---------- 操作 ----------
         actions = QHBoxLayout()
         actions.setSpacing(8)
         btn_cashier = QPushButton("打开收银台")
@@ -169,52 +205,115 @@ class HomePage(WorkPage):
         btn_realtime.setProperty("variant", "ghost")
         btn_import = QPushButton("导入数据")
         btn_import.setProperty("variant", "ghost")
-        btn_guide = QPushButton("查看精简版使用指南")
+        btn_guide = QPushButton("使用指南")
         btn_guide.setProperty("variant", "ghost")
         self.btn_update = QPushButton("检查更新")
         self.btn_update.setProperty("variant", "ghost")
-        actions.addWidget(btn_cashier)
-        actions.addWidget(btn_realtime)
-        actions.addWidget(btn_import)
-        actions.addWidget(btn_guide)
-        actions.addWidget(self.btn_update)
+        for button in (btn_cashier, btn_realtime, btn_import, btn_guide, self.btn_update):
+            actions.addWidget(button)
         actions.addStretch(1)
         self.body.addLayout(actions)
-
         btn_cashier.clicked.connect(lambda: self.navigate.emit("cashier"))
         btn_realtime.clicked.connect(lambda: self.navigate.emit("realtime"))
         btn_import.clicked.connect(lambda: self.navigate.emit("import"))
         btn_guide.clicked.connect(self._show_guide)
         self.btn_update.clicked.connect(self._check_update)
 
-        steps = QHBoxLayout()
-        steps.setSpacing(10)
-        steps.addWidget(
-            self._step_card(
-                "1  建档 / 导入",
-                "在「实时库存」录入商品和库存，或在「数据导入」下载中文模板批量导入。",
-            )
+        # ---------- 下半区：墨黑数据 + 纸面备忘 ----------
+        lower = QHBoxLayout()
+        lower.setSpacing(12)
+        ink = QWidget()
+        ink.setObjectName("InkPanel")
+        ink_layout = QVBoxLayout(ink)
+        ink_layout.setContentsMargins(20, 16, 20, 16)
+        ink_layout.setSpacing(4)
+        ink_micro = QLabel("SYSTEM FLOW / 本地运行")
+        ink_micro.setObjectName("InkText")
+        ink_layout.addWidget(ink_micro)
+        ink_title = QLabel("TODAY FLOW")
+        ink_title.setObjectName("InkTitle")
+        ink_layout.addWidget(ink_title)
+        self.val_items_big = QLabel("0")
+        self.val_items_big.setObjectName("DisplayNumber")
+        self.val_items_big.setStyleSheet(
+            'font-family: "DIN Condensed","Avenir Next Condensed";'
+            "font-size: 44px; font-weight: 700; color: #F5F5F0;"
         )
-        steps.addWidget(
-            self._step_card(
-                "2  营业收银",
-                "在「收银台」连续扫码/手输商品，点「结账」生成一张完整小票。",
-            )
+        ink_layout.addWidget(self.val_items_big)
+        self.val_items_label = QLabel("SALES ITEMS / 销售明细")
+        self.val_items_label.setObjectName("InkText")
+        ink_layout.addWidget(self.val_items_label)
+        ink_layout.addStretch(1)
+        self.val_tickets = self._ink_row(ink_layout, "TICKETS", "小票")
+        self.val_span = self._ink_row(ink_layout, "SPAN", "数据跨度")
+        self.val_db = self._ink_row(ink_layout, "DB", "数据库")
+        ink_layout.addStretch(1)
+        barcode = QLabel("▌▌▌ ▌ ▌▌ ▌▌▌   QIANSI / LOCAL SQLITE   ▌▌ ▌▌▌")
+        barcode.setStyleSheet(
+            "color: #62676A; font-family: Menlo, monospace; font-size: 7px;"
+            "letter-spacing: 1px; background: transparent;"
         )
-        steps.addWidget(
-            self._step_card(
-                "3  看补货 / 报告",
-                "「库存与补货」看建议补货日，「分析报告」生成本地模型或第三方 API 报告。",
+        ink_layout.addWidget(barcode)
+        lower.addWidget(ink, 3)
+
+        paper = QWidget()
+        paper.setObjectName("PaperPanel")
+        paper_layout = QVBoxLayout(paper)
+        paper_layout.setContentsMargins(18, 16, 18, 14)
+        paper_layout.setSpacing(7)
+        notes_micro = QLabel("FIELD NOTES / 运营备忘")
+        notes_micro.setObjectName("MicroLabel")
+        paper_layout.addWidget(notes_micro)
+        for num, title, body in [
+            ("01", "先建档", "在实时库存录入商品，或在数据导入下载模板。"),
+            ("02", "再收银", "扫码加入同一张小票，结账生成完整订单。"),
+            ("03", "看补货", "库存与补货按打开当天给出建议。"),
+        ]:
+            row = QHBoxLayout()
+            row.setSpacing(10)
+            n = QLabel(num)
+            n.setStyleSheet(
+                "color: #006A6A; font-family: Menlo, monospace; font-size: 9px;"
+                "background: transparent;"
             )
+            n.setFixedWidth(20)
+            text_col = QVBoxLayout()
+            text_col.setSpacing(0)
+            t = QLabel(title)
+            t.setStyleSheet(
+                'color: #101110; font-family: "Songti SC","STSong","SimSun",serif;'
+                "font-size: 15px; font-weight: 700; background: transparent;"
+            )
+            b = QLabel(body)
+            b.setWordWrap(True)
+            b.setStyleSheet("color: #4A4C48; font-size: 10px; background: transparent;")
+            text_col.addWidget(t)
+            text_col.addWidget(b)
+            row.addWidget(n, 0, Qt.AlignTop)
+            row.addLayout(text_col, 1)
+            paper_layout.addLayout(row)
+            line = QFrame()
+            line.setFrameShape(QFrame.HLine)
+            line.setStyleSheet("color: #D2D4CE; background: #D2D4CE; max-height: 1px;")
+            paper_layout.addWidget(line)
+        paper_layout.addStretch(1)
+        seal2 = QLabel("千")
+        seal2.setAlignment(Qt.AlignCenter)
+        seal2.setFixedSize(30, 30)
+        seal2.setStyleSheet(
+            "color: #B01F14; border: 2px solid #B01F14;"
+            'font-family: "Songti SC","STSong","SimSun",serif; font-size: 16px;'
+            "background: transparent;"
         )
-        self.body.addLayout(steps)
+        paper_layout.addWidget(seal2, 0, Qt.AlignRight)
+        lower.addWidget(paper, 2)
+        self.body.addLayout(lower, 1)
 
         self.lbl_tip = hint_label(
-            f"当前版本 v{APP_VERSION}。提示：入库、卖出、补货都会记录时间戳；"
+            f"当前版本 v{APP_VERSION}。入库、卖出、补货都会记录时间戳；"
             "库存不足会拒绝操作，不会产生半张订单。"
         )
         self.body.addWidget(self.lbl_tip)
-        self.body.addStretch(1)
 
         self._check_worker: FunctionWorker | None = None
         self._download_worker: DownloadWorker | None = None
@@ -222,53 +321,47 @@ class HomePage(WorkPage):
         self.refresh()
 
     # ==========================================================
-    def _stat_card(self, title: str, value: str) -> QWidget:
-        card = QWidget()
-        card.setObjectName("StatCard")
-        card.setStyleSheet(
-            f"QWidget#StatCard {{ background: {COLORS['card']};"
-            f" border: 1px solid {COLORS['border_dark']};"
-            f" border-top: 3px solid {COLORS['cyan']}; border-radius: 0; }}"
-        )
-        layout = QVBoxLayout(card)
-        layout.setContentsMargins(16, 12, 16, 12)
-        layout.setSpacing(2)
-        label = QLabel(title)
-        label.setStyleSheet(
-            f"color: {COLORS['muted']}; font-size: 9px;"
-            "font-family: 'SF Mono','Menlo','Consolas',monospace; letter-spacing: 1px;"
-        )
+    def _data_cell(self, row: QHBoxLayout, en: str, cn: str, value: str):
+        cell = QWidget()
+        cell.setStyleSheet("background: transparent;")
+        layout = QVBoxLayout(cell)
+        layout.setContentsMargins(14, 0, 14, 0)
+        layout.setSpacing(0)
+        micro = QLabel(en)
+        micro.setObjectName("MicroLabel")
         number = QLabel(value)
-        number.setStyleSheet(
-            'color: #101110; font-family: "DIN Condensed","Bahnschrift Condensed",'
-            '"Arial Narrow"; font-size: 30px; font-weight: 700;'
-        )
-        layout.addWidget(label)
+        number.setObjectName("DisplayNumber")
+        label = QLabel(cn)
+        label.setStyleSheet("color: #4A4C48; font-size: 10px; background: transparent;")
+        layout.addWidget(micro)
         layout.addWidget(number)
-        card.value_label = number  # type: ignore[attr-defined]
-        return card
+        layout.addWidget(label)
+        row.addWidget(cell, 1)
+        if row.count() < 7:
+            sep = QFrame()
+            sep.setFrameShape(QFrame.VLine)
+            sep.setStyleSheet("color: #B6B8B3; background: #B6B8B3; max-width: 1px;")
+            row.addWidget(sep)
+        return number
 
-    def _step_card(self, title: str, body: str) -> QWidget:
-        card = QWidget()
-        card.setObjectName("StepCard")
-        card.setStyleSheet(
-            f"QWidget#StepCard {{ background: {COLORS['card']};"
-            f" border: 1px solid {COLORS['border_dark']}; border-radius: 0; }}"
+    def _ink_row(self, layout: QVBoxLayout, en: str, cn: str):
+        row = QHBoxLayout()
+        a = QLabel(en)
+        a.setStyleSheet(
+            "color: #8A8D88; font-family: Menlo, monospace; font-size: 8px;"
+            "background: transparent;"
         )
-        layout = QVBoxLayout(card)
-        layout.setContentsMargins(16, 14, 16, 14)
-        layout.setSpacing(6)
-        heading = QLabel(title)
-        heading.setStyleSheet(
-            f"color: {COLORS['green']}; font-size: 14px; font-weight: 700;"
-        )
-        text = QLabel(body)
-        text.setWordWrap(True)
-        text.setStyleSheet(f"color: {COLORS['ink']}; font-size: 12px;")
-        layout.addWidget(heading)
-        layout.addWidget(text)
-        layout.addStretch(1)
-        return card
+        b = QLabel("—")
+        b.setObjectName("InkNumber")
+        c = QLabel(cn)
+        c.setObjectName("InkText")
+        row.addWidget(a)
+        row.addStretch(1)
+        row.addWidget(b)
+        row.addSpacing(8)
+        row.addWidget(c)
+        layout.addLayout(row)
+        return b
 
     # ==========================================================
     def refresh(self) -> None:
@@ -276,12 +369,14 @@ class HomePage(WorkPage):
             stats = schema.db_stats()
             products = realtime.inventory_rows()
             stock_total = sum(float(row["stock_qty"]) for row in products)
-            self.stat_products.value_label.setText(f"{stats.get('products', 0):,}")
-            self.stat_stock.value_label.setText(f"{stock_total:,.0f}")
-            self.stat_orders.value_label.setText(f"{stats.get('transactions', 0):,}")
-            self.stat_events.value_label.setText(
-                f"{stats.get('inventory_events', 0):,}"
-            )
+            self.val_products.setText(f"{stats.get('products', 0):,}")
+            self.val_stock.setText(f"{stock_total:,.0f}")
+            self.val_orders.setText(f"{stats.get('transactions', 0):,}")
+            self.val_events.setText(f"{stats.get('inventory_events', 0):,}")
+            self.val_items_big.setText(f"{stats.get('transaction_items', 0):,}")
+            self.val_tickets.setText(f"{stats.get('transactions', 0):,}")
+            self.val_span.setText(f"{stats.get('span_days', 0)} D")
+            self.val_db.setText(f"{stats.get('size_mb', 0):.1f} MB")
         except Exception:
             pass
 
