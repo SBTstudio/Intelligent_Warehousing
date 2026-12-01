@@ -387,7 +387,7 @@ class BasketPage(WorkPage):
                 strength = "弱/负向"
 
             if rule.lift >= 3 and rule.direction_gap > 0:
-                row_colors[index] = ("#E1F5EE", "#0B5542")
+                row_colors[index] = ("#123A3C", "#7EE7E7")
 
             q_text = "—"
             if rule.q_value < 0.001:

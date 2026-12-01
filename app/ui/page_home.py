@@ -145,7 +145,7 @@ class HomePage(WorkPage):
         title.setObjectName("DisplayTitle")
         title.setStyleSheet(
             'font-family: "Songti SC","STSong","SimSun",serif;'
-            "font-size: 46px; font-weight: 700; color: #101110;"
+            "font-size: 46px; font-weight: 700; color: #F2F2F2;"
         )
         left.addWidget(title)
         en = QLabel("QIANSI WAREHOUSE TERMINAL")
@@ -164,7 +164,7 @@ class HomePage(WorkPage):
         right.setAlignment(Qt.AlignRight | Qt.AlignTop)
         watermark = QLabel("QIANSI")
         watermark.setStyleSheet(
-            'color: #D5D8D1; font-family: "DIN Condensed","Avenir Next Condensed";'
+            'color: #2A2D31; font-family: "DIN Condensed","Avenir Next Condensed";'
             "font-size: 58px; font-weight: 700; letter-spacing: 3px;"
         )
         right.addWidget(watermark, 0, Qt.AlignRight)
@@ -186,7 +186,7 @@ class HomePage(WorkPage):
         strip.setObjectName("DataStrip")
         strip.setStyleSheet(
             "QWidget#DataStrip { background: transparent;"
-            " border-top: 1px solid #101110; border-bottom: 1px solid #101110; }"
+            " border-top: 1px solid #3C3C3C; border-bottom: 1px solid #3C3C3C; }"
         )
         strip_row = QHBoxLayout(strip)
         strip_row.setContentsMargins(0, 10, 0, 10)
@@ -250,7 +250,7 @@ class HomePage(WorkPage):
         ink_layout.addStretch(1)
         barcode = QLabel("▌▌▌ ▌ ▌▌ ▌▌▌   QIANSI / LOCAL SQLITE   ▌▌ ▌▌▌")
         barcode.setStyleSheet(
-            "color: #62676A; font-family: Menlo, monospace; font-size: 7px;"
+            "color: #5A5E63; font-family: Menlo, monospace; font-size: 7px;"
             "letter-spacing: 1px; background: transparent;"
         )
         ink_layout.addWidget(barcode)
@@ -273,7 +273,7 @@ class HomePage(WorkPage):
             row.setSpacing(10)
             n = QLabel(num)
             n.setStyleSheet(
-                "color: #006A6A; font-family: Menlo, monospace; font-size: 9px;"
+                "color: #14D0D0; font-family: Menlo, monospace; font-size: 9px;"
                 "background: transparent;"
             )
             n.setFixedWidth(20)
@@ -281,12 +281,12 @@ class HomePage(WorkPage):
             text_col.setSpacing(0)
             t = QLabel(title)
             t.setStyleSheet(
-                'color: #101110; font-family: "Songti SC","STSong","SimSun",serif;'
+                'color: #F2F2F2; font-family: "Songti SC","STSong","SimSun",serif;'
                 "font-size: 15px; font-weight: 700; background: transparent;"
             )
             b = QLabel(body)
             b.setWordWrap(True)
-            b.setStyleSheet("color: #4A4C48; font-size: 10px; background: transparent;")
+            b.setStyleSheet("color: #A6A6A6; font-size: 10px; background: transparent;")
             text_col.addWidget(t)
             text_col.addWidget(b)
             row.addWidget(n, 0, Qt.AlignTop)
@@ -294,7 +294,7 @@ class HomePage(WorkPage):
             paper_layout.addLayout(row)
             line = QFrame()
             line.setFrameShape(QFrame.HLine)
-            line.setStyleSheet("color: #D2D4CE; background: #D2D4CE; max-height: 1px;")
+            line.setStyleSheet("color: #3C3C3C; background: #3C3C3C; max-height: 1px;")
             paper_layout.addWidget(line)
         paper_layout.addStretch(1)
         seal2 = QLabel("千")
@@ -332,7 +332,7 @@ class HomePage(WorkPage):
         number = QLabel(value)
         number.setObjectName("DisplayNumber")
         label = QLabel(cn)
-        label.setStyleSheet("color: #4A4C48; font-size: 10px; background: transparent;")
+        label.setStyleSheet("color: #A6A6A6; font-size: 10px; background: transparent;")
         layout.addWidget(micro)
         layout.addWidget(number)
         layout.addWidget(label)
@@ -340,7 +340,7 @@ class HomePage(WorkPage):
         if row.count() < 7:
             sep = QFrame()
             sep.setFrameShape(QFrame.VLine)
-            sep.setStyleSheet("color: #B6B8B3; background: #B6B8B3; max-width: 1px;")
+            sep.setStyleSheet("color: #3C3C3C; background: #3C3C3C; max-width: 1px;")
             row.addWidget(sep)
         return number
 

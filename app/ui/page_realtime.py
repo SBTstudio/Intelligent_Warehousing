@@ -37,11 +37,11 @@ SOURCE_CHOICES = [
 ]
 
 ACTION_COLORS = {
-    realtime.ACTION_SALE: ("#FCEBEB", "#8C2222"),
-    realtime.ACTION_RESTOCK: ("#E1F5EE", "#0B5542"),
-    realtime.ACTION_CREATE: ("#E8F0FB", "#2F5EA8"),
-    realtime.ACTION_ADJUST: ("#FAEEDA", "#6B3F0A"),
-    realtime.ACTION_DELETE: ("#F1EFE8", "#5F5E5A"),
+    realtime.ACTION_SALE: ("#3A2320", "#FF8A80"),
+    realtime.ACTION_RESTOCK: ("#12352E", "#6FE3B4"),
+    realtime.ACTION_CREATE: ("#1E2A3C", "#8FB4F0"),
+    realtime.ACTION_ADJUST: ("#3A2F16", "#FFD08A"),
+    realtime.ACTION_DELETE: ("#2A2A28", "#C0BEB6"),
 }
 
 

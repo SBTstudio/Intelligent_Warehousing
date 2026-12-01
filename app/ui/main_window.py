@@ -164,14 +164,14 @@ class MainWindow(QMainWindow):
 
         brand = QLabel(APP_NAME_EN)
         brand.setStyleSheet(
-            'color: #101110; font-family: "DIN Condensed","Avenir Next Condensed",'
+            'color: #F2F2F2; font-family: "DIN Condensed","Avenir Next Condensed",'
             '"Arial Narrow"; font-size: 24px; font-weight: 700;'
             "padding-left: 18px; letter-spacing: 2px; background: transparent;"
         )
         layout.addWidget(brand)
         subtitle = QLabel("仓储管理终端")
         subtitle.setStyleSheet(
-            "color: #4A4C48; font-size: 9px; padding-left: 19px;"
+            "color: #A6A6A6; font-size: 9px; padding-left: 19px;"
             "letter-spacing: 2px; background: transparent;"
         )
         layout.addWidget(subtitle)
@@ -198,7 +198,7 @@ class MainWindow(QMainWindow):
             num = QLabel(f"{index:02d}")
             num.setFixedWidth(20)
             num.setStyleSheet(
-                "color: #006A6A; font-family: Menlo, monospace; font-size: 8px;"
+                "color: #14D0D0; font-family: Menlo, monospace; font-size: 8px;"
                 "background: transparent;"
             )
             text_col = QVBoxLayout()
@@ -206,11 +206,11 @@ class MainWindow(QMainWindow):
             text_col.setSpacing(0)
             cn = QLabel(label)
             cn.setStyleSheet(
-                "color: #101110; font-size: 12px; background: transparent;"
+                "color: #F2F2F2; font-size: 12px; background: transparent;"
             )
             en = QLabel(english[index - 1])
             en.setStyleSheet(
-                "color: #6C706A; font-family: Menlo, monospace; font-size: 7px;"
+                "color: #8A8D88; font-family: Menlo, monospace; font-size: 7px;"
                 "background: transparent;"
             )
             text_col.addWidget(cn)
@@ -227,7 +227,7 @@ class MainWindow(QMainWindow):
 
         foot = QLabel("LOCAL SQLITE\nNO CLOUD")
         foot.setStyleSheet(
-            "color: #6C706A; font-size: 8px; padding-left: 18px;"
+            "color: #8A8D88; font-size: 8px; padding-left: 18px;"
             "line-height: 1.6; background: transparent; letter-spacing: 1px;"
         )
         layout.addWidget(foot)

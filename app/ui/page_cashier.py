@@ -144,7 +144,7 @@ class CashierPage(WorkPage):
         self.lbl_total = QLabel("合计 ¥0.00")
         self.lbl_total.setStyleSheet(
             'font-family: "DIN Condensed","Avenir Next Condensed","Arial Narrow";'
-            "font-size: 26px; font-weight: 700; color: #101110;"
+            "font-size: 26px; font-weight: 700; color: #F2F2F2;"
         )
         total_row.addWidget(self.lbl_total)
         right_layout.addLayout(total_row)

@@ -127,8 +127,8 @@ class ImportPage(WorkPage):
         self.error_list.setVisible(False)
         self.error_list.setMaximumHeight(118)
         self.error_list.setStyleSheet(
-            f"QListWidget {{ background: {COLORS['red_soft']}; border: 1px solid #E9C5C5;"
-            f" border-radius: 8px; color: {COLORS['red']}; padding: 4px; font-size: 12px; }}"
+            f"QListWidget {{ background: {COLORS['red_soft']}; border: 1px solid #7A3B34;"
+            f" border-radius: 0; color: {COLORS['red']}; padding: 4px; font-size: 12px; }}"
         )
         self.body.addWidget(self.error_list)
 
