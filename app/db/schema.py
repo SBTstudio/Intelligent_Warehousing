@@ -313,6 +313,38 @@ def insert_inventory(rows: list[dict]) -> int:
     return len(payload)
 
 
+def clear_business_data() -> dict[str, int]:
+    """清空当前数据库里的业务数据，但保留参数配置和 data/sample 下的演示文件。
+
+    会清空：商品、交易、明细、库存、库存流水、历史报告。
+    不会清空：config；不会删除 data/sample/*.csv。
+    """
+    tables = (
+        "transaction_items",
+        "transactions",
+        "inventory",
+        "inventory_events",
+        "reports",
+        "products",
+    )
+    counts: dict[str, int] = {}
+    with get_conn() as conn:
+        for table in tables:
+            try:
+                counts[table] = conn.execute(
+                    f"SELECT COUNT(*) FROM {table}"
+                ).fetchone()[0]
+                conn.execute(f"DELETE FROM {table}")
+            except sqlite3.OperationalError:
+                counts[table] = 0
+        with suppress(sqlite3.OperationalError):
+            conn.execute("DELETE FROM sqlite_sequence WHERE name = 'transaction_items'")
+        conn.commit()
+        with suppress(sqlite3.OperationalError):
+            conn.execute("VACUUM")
+    return counts
+
+
 def save_report(report_type: str, content: str, sample_size: int = 0, params: str = "") -> int:
     """保存一份分析报告，返回报告 ID。"""
     with get_conn() as conn:
@@ -377,14 +409,14 @@ def fetch_reports(limit: int = 30) -> list[dict]:
         return [dict(row) for row in rows]
 
 
-def fetch_products() -> list[dict]:
+def fetch_products(include_inactive: bool = False) -> list[dict]:
+    """读取商品档案；默认只返回未删除商品。"""
+    sql = "SELECT * FROM products"
+    if not include_inactive:
+        sql += " WHERE is_active = 1"
+    sql += " ORDER BY sku_id"
     with get_conn() as conn:
-        return [
-            dict(r)
-            for r in conn.execute(
-                "SELECT * FROM products WHERE is_active = 1 ORDER BY sku_id"
-            )
-        ]
+        return [dict(r) for r in conn.execute(sql)]
 
 
 # ---------------------------------------------------------------
@@ -405,6 +437,9 @@ DEFAULT_CONFIG = {
     "api_model": "deepseek-chat",
     "api_key": "",
     "api_timeout": "60",
+    # DeepSeek 独立 Search API；只对第三方 DeepSeek 生效
+    "web_search_enabled": "1",
+    "web_search_count": "6",
 }
 
 

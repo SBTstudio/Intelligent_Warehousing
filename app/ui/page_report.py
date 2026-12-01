@@ -13,21 +13,27 @@
 from __future__ import annotations
 
 import json
+import os
 from datetime import date, datetime
+from urllib.parse import quote_plus
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QTimer, QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QPushButton,
     QTextEdit,
+    QWidget,
 )
 
+from app.branding import APP_NAME
 from app.core import basket, classify, replenish
 from app.db import schema
-from app.llm import prompts, tasks
+from app.llm import prompts, tasks, web_search
 from app.llm.client import get_client
 from app.ui.base_page import WorkPage
 from app.ui.helpers import hint_label, pill, style_pill
@@ -55,6 +61,8 @@ class ReportPage(WorkPage):
         self.setWindowTitle("分析报告")
         self._worker: FunctionWorker | None = None
         self._status_worker: FunctionWorker | None = None
+        self._search_worker: FunctionWorker | None = None
+        self._last_search_items: list[web_search.SearchItem] = []
         self._last_report: tuple[str, str, int] | None = None
         self._history: dict[str, tuple[str, int]] = {}
 
@@ -92,10 +100,28 @@ class ReportPage(WorkPage):
         self.lbl_meta = hint_label("模型状态检测中…")
         self.body.addWidget(self.lbl_meta)
 
+        self.trend_search = QWidget()
+        trend_row = QHBoxLayout(self.trend_search)
+        trend_row.setContentsMargins(0, 0, 0, 0)
+        trend_row.setSpacing(8)
+        self.ed_trend_query = QLineEdit()
+        self.ed_trend_query.setPlaceholderText(
+            "搜索最近联动消息，如：零食 联名 / 春节 礼盒；也可以直接粘贴新闻 URL"
+        )
+        trend_row.addWidget(self.ed_trend_query, 1)
+        self.btn_trend_search = QPushButton("搜索最近联动消息")
+        self.btn_trend_search.setProperty("variant", "ghost")
+        trend_row.addWidget(self.btn_trend_search)
+        self.btn_trend_paste = QPushButton("从剪贴板粘贴")
+        self.btn_trend_paste.setProperty("variant", "ghost")
+        trend_row.addWidget(self.btn_trend_paste)
+        self.trend_search.setVisible(False)
+        self.body.addWidget(self.trend_search)
+
         self.hot_input = QTextEdit()
         self.hot_input.setPlaceholderText(
-            "粘贴一段网络热点内容（例如平台热搜、行业资讯摘要），"
-            "系统会把它映射到店内现有品类。留空则只使用当前销售数据。"
+            "把浏览器里的热点 / 联动消息标题、摘要粘贴到这里，"
+            "再点「生成报告」，系统会映射到店内现有品类。"
         )
         self.hot_input.setMaximumHeight(76)
         self.hot_input.setVisible(False)
@@ -117,6 +143,8 @@ class ReportPage(WorkPage):
         history_row.addStretch(1)
         self.body.addLayout(history_row)
 
+        self.btn_trend_search.clicked.connect(self._search_trend)
+        self.btn_trend_paste.clicked.connect(self._paste_trend)
         self.btn_gen.clicked.connect(self._run)
         self.btn_copy.clicked.connect(self._copy)
         self.btn_save.clicked.connect(self._save)
@@ -128,7 +156,150 @@ class ReportPage(WorkPage):
 
     # ==========================================================
     def _on_type_changed(self, *args) -> None:
-        self.hot_input.setVisible(self.cb_type.currentData() == "trend")
+        is_trend = self.cb_type.currentData() == "trend"
+        self.hot_input.setVisible(is_trend)
+        self.trend_search.setVisible(is_trend)
+
+    def _search_trend(self) -> None:
+        if self._search_worker is not None and self._search_worker.isRunning():
+            return
+        query = self.ed_trend_query.text().strip() or "品牌联名 新品 零售"
+        config = schema.get_config()
+        enabled = str(config.get("web_search_enabled", "1")) == "1"
+        client = get_client()
+        base = (client.config.api_base_url or "").strip()
+        is_url = query.startswith(("http://", "https://"))
+        if is_url and (not enabled or not client.is_remote or "deepseek.com" not in base.lower()):
+            QDesktopServices.openUrl(QUrl(query))
+            style_pill(self.status, "已在浏览器打开链接", "blue")
+            self.status.setVisible(True)
+            self.lbl_meta.setText("当前未启用 DeepSeek 抓取，已用浏览器打开；可复制正文后粘贴。")
+            return
+        if not enabled or not client.is_remote or "deepseek.com" not in base.lower():
+            self._open_browser_search(query)
+            return
+        api_key = (os.environ.get("SMARTWMS_API_KEY") or client.config.api_key or "").strip()
+        if not api_key:
+            if is_url:
+                QDesktopServices.openUrl(QUrl(query))
+                style_pill(self.status, "已在浏览器打开链接", "blue")
+                self.status.setVisible(True)
+                self.lbl_meta.setText("未配置 DeepSeek API Key，已用浏览器打开链接；可复制正文后粘贴。")
+            else:
+                self._open_browser_search(query, "未配置 DeepSeek API Key，已改用浏览器搜索。")
+            return
+        try:
+            count = int(float(config.get("web_search_count", 6)))
+        except (TypeError, ValueError):
+            count = 6
+        timeout = client.request_timeout
+
+        self.btn_trend_search.setEnabled(False)
+        self.btn_trend_search.setText("搜索中…")
+        style_pill(
+            self.status,
+            "正在抓取网页…" if is_url else "正在搜索 DeepSeek 最近消息…",
+            "blue",
+        )
+        self.status.setVisible(True)
+        self.lbl_meta.setText("搜索词 / URL 只发送到 DeepSeek，不发送本地销售数据。")
+
+        if is_url:
+            self._search_worker = FunctionWorker(
+                lambda: web_search.deepseek_fetch(
+                    query,
+                    api_key=api_key,
+                    base_url=base,
+                    timeout=timeout,
+                )
+            )
+            self._search_worker.succeeded.connect(self._on_fetch_done)
+            self._search_worker.failed.connect(self._on_search_failed)
+        else:
+            self._search_worker = FunctionWorker(
+                lambda: web_search.deepseek_search(
+                    query,
+                    api_key=api_key,
+                    base_url=base,
+                    count=count,
+                    timeout=timeout,
+                )
+            )
+            self._search_worker.succeeded.connect(self._on_search_done)
+            self._search_worker.failed.connect(self._on_search_failed)
+        self._search_worker.start()
+
+    def _open_browser_search(self, query: str, note: str = "") -> None:
+        url = "https://www.bing.com/news/search?q=" + quote_plus(query)
+        QDesktopServices.openUrl(QUrl(url))
+        style_pill(self.status, "已打开浏览器搜索", "blue")
+        self.status.setVisible(True)
+        self.lbl_meta.setText(
+            (note + " " if note else "")
+            + "浏览器已打开搜索结果。把相关的联动/热点标题与摘要复制后，"
+            "点「从剪贴板粘贴」或直接粘贴到下方文本框。"
+        )
+
+    def _on_fetch_done(self, page) -> None:
+        self.btn_trend_search.setEnabled(True)
+        self.btn_trend_search.setText("搜索最近联动消息")
+        self._last_search_items = [
+            web_search.SearchItem(
+                title=page.title,
+                url=page.url,
+                snippet="",
+                summary="",
+                date="",
+                site_name="",
+            )
+        ]
+        text = web_search.format_fetch_context(page)
+        if not text.strip():
+            style_pill(self.status, "页面没有正文", "amber")
+            self.status.setVisible(True)
+            return
+        self.hot_input.setPlainText(text)
+        style_pill(self.status, "抓取完成", "green")
+        self.status.setVisible(True)
+        self.lbl_meta.setText(
+            f"已抓取：{page.title}。确认正文后点「生成报告」进行品类映射。"
+        )
+
+    def _on_search_done(self, items) -> None:
+        self.btn_trend_search.setEnabled(True)
+        self.btn_trend_search.setText("搜索最近联动消息")
+        self._last_search_items = list(items or [])
+        if not items:
+            style_pill(self.status, "没有搜到结果", "amber")
+            self.status.setVisible(True)
+            self.lbl_meta.setText("DeepSeek 搜索没有返回结果，可以换个关键词。")
+            return
+        self.hot_input.setPlainText(web_search.format_search_context(items))
+        style_pill(self.status, f"找到 {len(items)} 条", "green")
+        self.status.setVisible(True)
+        self.lbl_meta.setText(
+            f"DeepSeek 返回 {len(items)} 条结果，已填入下方文本框；"
+            "确认内容后点「生成报告」进行品类映射。"
+        )
+
+    def _on_search_failed(self, message: str) -> None:
+        self.btn_trend_search.setEnabled(True)
+        self.btn_trend_search.setText("搜索最近联动消息")
+        style_pill(self.status, "搜索失败", "red")
+        self.status.setVisible(True)
+        self.lbl_meta.setText(
+            f"DeepSeek 搜索失败：{message}　可以改用浏览器搜索后粘贴。"
+        )
+
+    def _paste_trend(self) -> None:
+        text = QApplication.clipboard().text().strip()
+        if not text:
+            style_pill(self.status, "剪贴板为空", "amber")
+            self.status.setVisible(True)
+            return
+        self.hot_input.setPlainText(text)
+        style_pill(self.status, "已粘贴剪贴板内容", "green")
+        self.status.setVisible(True)
 
     def _check_status(self) -> None:
         def job():
@@ -244,6 +415,7 @@ class ReportPage(WorkPage):
 
         stop_worker(self._worker)
         stop_worker(self._status_worker)
+        stop_worker(self._search_worker)
 
     # ==========================================================
     def _render(self, payload) -> None:
@@ -274,6 +446,13 @@ class ReportPage(WorkPage):
             body = str(result or "").strip()
             if not body:
                 body = "模型没有返回内容，已切换为基础统计模式。"
+
+        if report_type == "trend" and self._last_search_items:
+            sources = "\n".join(
+                f"- {item.title}：{item.url}"
+                for item in self._last_search_items[:6]
+            )
+            body += "\n\n【搜索来源】\n" + sources
 
         if not used and "基础统计模式" not in body:
             body = prompts.DEGRADED_NOTICE + "\n\n" + body
@@ -331,7 +510,7 @@ class ReportPage(WorkPage):
         params = json.dumps(
             {
                 "generated_by": client.provider,
-                "app": "SmartWMS",
+                "app": APP_NAME,
                 "version": APP_VERSION,
             },
             ensure_ascii=False,

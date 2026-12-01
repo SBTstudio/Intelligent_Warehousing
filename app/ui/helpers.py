@@ -127,8 +127,8 @@ def style_pill(label: QLabel, text: str, kind: str = "green") -> None:
     background, foreground = _PILL_STYLES.get(kind, _PILL_STYLES["green"])
     label.setText(text)
     label.setStyleSheet(
-        f"background: {background}; color: {foreground}; border-radius: 10px;"
-        " padding: 3px 10px; font-size: 12px;"
+        f"background: {background}; color: {foreground}; border: 1px solid {foreground};"
+        " border-radius: 0; padding: 3px 9px; font-size: 11px;"
     )
     label.ensurePolished()
     label.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed)

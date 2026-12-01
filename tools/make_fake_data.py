@@ -20,6 +20,7 @@
 
 import csv
 import random
+import sys
 from collections import defaultdict
 from datetime import date, timedelta
 from pathlib import Path
@@ -95,6 +96,12 @@ def season_factor(sku_id: str, month: int) -> float:
 
 
 def generate() -> None:
+    if "--force" not in sys.argv and (SAMPLE_DIR / "receipts.csv").exists():
+        print(
+            "data/sample 已存在演示数据，为避免覆盖，已停止生成。\n"
+            "如确实要重新生成，请使用：python tools/make_fake_data.py --force"
+        )
+        return
     random.seed(SEED)
     SAMPLE_DIR.mkdir(parents=True, exist_ok=True)
 

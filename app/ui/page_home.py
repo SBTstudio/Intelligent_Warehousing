@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from app.branding import APP_NAME
 from app.core import realtime, updater
 from app.db import schema
 from app.ui.base_page import WorkPage
@@ -26,7 +27,7 @@ from app.ui.theme import COLORS
 from app.ui.worker import FunctionWorker, stop_worker
 from app.version import APP_VERSION
 
-GUIDE_TEXT = """智能仓储管理系统 · 精简版使用指南
+GUIDE_TEXT = f"""{APP_NAME} · 精简版使用指南
 
 一、第一次使用
 1. 双击「安装环境.bat」安装依赖，双击「run.bat」启动。
@@ -126,22 +127,27 @@ class HomePage(WorkPage):
     def __init__(self):
         super().__init__(
             "首页",
-            "欢迎使用智能仓储管理系统。你可以直接从收银台开始营业，也可以先导入数据做分析。",
+            f"欢迎使用{APP_NAME}。你可以直接从收银台开始营业，也可以先导入数据做分析。",
         )
         self.setWindowTitle("首页")
 
         hero = QWidget()
         hero.setObjectName("Hero")
         hero.setStyleSheet(
-            "QWidget#Hero { background: #0F6E56; border-radius: 12px; }"
+            f"QWidget#Hero {{ background: {COLORS['bg']};"
+            f" border-bottom: 1px solid {COLORS['ink']};"
+            f" border-left: 4px solid {COLORS['cyan']}; }}"
         )
         hero_layout = QVBoxLayout(hero)
         hero_layout.setContentsMargins(24, 20, 24, 20)
         hero_layout.setSpacing(4)
         hello = QLabel("今天也把库存管明白")
-        hello.setStyleSheet("color: #FFFFFF; font-size: 24px; font-weight: 700;")
+        hello.setStyleSheet(
+            f"color: {COLORS['ink']}; font-family: 'Songti SC','STSong','SimSun',serif;"
+            "font-size: 30px; font-weight: 700;"
+        )
         sub = QLabel("收银、建档、补货、分析，都在一个软件里完成。")
-        sub.setStyleSheet("color: #CFE9DF; font-size: 13px;")
+        sub.setStyleSheet(f"color: {COLORS['muted']}; font-size: 12px;")
         hero_layout.addWidget(hello)
         hero_layout.addWidget(sub)
         self.body.addWidget(hero)
@@ -220,17 +226,22 @@ class HomePage(WorkPage):
         card = QWidget()
         card.setObjectName("StatCard")
         card.setStyleSheet(
-            "QWidget#StatCard { background: #FFFFFF; border: 1px solid #E2DFD4;"
-            " border-radius: 10px; }"
+            f"QWidget#StatCard {{ background: {COLORS['card']};"
+            f" border: 1px solid {COLORS['border_dark']};"
+            f" border-top: 3px solid {COLORS['cyan']}; border-radius: 0; }}"
         )
         layout = QVBoxLayout(card)
         layout.setContentsMargins(16, 12, 16, 12)
         layout.setSpacing(2)
         label = QLabel(title)
-        label.setStyleSheet(f"color: {COLORS['muted']}; font-size: 11px;")
+        label.setStyleSheet(
+            f"color: {COLORS['muted']}; font-size: 9px;"
+            "font-family: 'SF Mono','Menlo','Consolas',monospace; letter-spacing: 1px;"
+        )
         number = QLabel(value)
         number.setStyleSheet(
-            f"color: {COLORS['green']}; font-size: 22px; font-weight: 700;"
+            'color: #101110; font-family: "DIN Condensed","Bahnschrift Condensed",'
+            '"Arial Narrow"; font-size: 30px; font-weight: 700;'
         )
         layout.addWidget(label)
         layout.addWidget(number)
@@ -241,8 +252,8 @@ class HomePage(WorkPage):
         card = QWidget()
         card.setObjectName("StepCard")
         card.setStyleSheet(
-            "QWidget#StepCard { background: #FFFFFF; border: 1px solid #E2DFD4;"
-            " border-radius: 10px; }"
+            f"QWidget#StepCard {{ background: {COLORS['card']};"
+            f" border: 1px solid {COLORS['border_dark']}; border-radius: 0; }}"
         )
         layout = QVBoxLayout(card)
         layout.setContentsMargins(16, 14, 16, 14)
@@ -381,7 +392,7 @@ class HomePage(WorkPage):
             "更新已下载",
             "安装包已打开。\n\n"
             "Windows：按提示完成安装后，关闭当前窗口再启动新版本。\n"
-            "macOS：把 SmartWMS 拖进 Applications 覆盖旧版本。\n\n"
+            "macOS：把安装包里的 App 拖进 Applications 覆盖旧版本。\n\n"
             f"文件位置：\n{path}",
         )
 

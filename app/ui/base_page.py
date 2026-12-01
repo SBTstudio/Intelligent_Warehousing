@@ -18,7 +18,7 @@ class WorkPage(QWidget):
     def __init__(self, title: str, hint: str, parent=None):
         super().__init__(parent)
         self.setObjectName("WorkPage")
-        self.setStyleSheet("QWidget#WorkPage { background: #F5F4EE; }")
+        self.setStyleSheet(f"QWidget#WorkPage {{ background: {COLORS['bg']}; }}")
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(30, 24, 30, 22)

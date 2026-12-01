@@ -7,6 +7,7 @@
 import csv
 from pathlib import Path
 
+from app.core import ingest
 from app.db import schema
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,21 +22,22 @@ def test_sample_files_exist():
 def test_receipts_has_expected_columns():
     with (SAMPLE / "receipts.csv").open(encoding="utf-8-sig") as f:
         header = next(csv.reader(f))
-    assert header == ["order_id", "sku_id", "qty", "date", "unit_price"]
+    mapped = set(ingest.normalize_columns(header).values())
+    assert {"order_id", "sku_id", "qty", "date", "unit_price"} <= mapped
 
 
 def test_receipts_volume_is_reasonable():
-    with (SAMPLE / "receipts.csv").open(encoding="utf-8-sig") as f:
-        rows = list(csv.DictReader(f))
-    # 120 天、每天十来张小票，几千行是合理的
-    assert 2000 < len(rows) < 12000
+    result = ingest.validate_receipt(SAMPLE / "receipts.csv")
+    assert result.ok
+    # 商超模拟数据：约 180 天、2.7 万张小票、8 万条明细
+    assert 50_000 < len(result.rows) < 150_000
 
 
 def test_all_skus_in_receipts_have_profile():
-    with (SAMPLE / "products.csv").open(encoding="utf-8-sig") as f:
-        known = {r["sku_id"] for r in csv.DictReader(f)}
-    with (SAMPLE / "receipts.csv").open(encoding="utf-8-sig") as f:
-        used = {r["sku_id"] for r in csv.DictReader(f)}
+    products = ingest.validate_products(SAMPLE / "products.csv")
+    receipts = ingest.validate_receipt(SAMPLE / "receipts.csv")
+    known = {r["sku_id"] for r in products.rows}
+    used = {r["sku_id"] for r in receipts.rows}
     assert used <= known, f"小票里出现了没有档案的 SKU：{used - known}"
 
 
@@ -123,3 +125,27 @@ def test_config_defaults_and_write():
     schema.set_config("min_support", "0.025")
     assert schema.get_config()["min_support"] == "0.025"
     schema.set_config("min_support", "0.010")  # 改回去，不影响其他测试
+
+
+def test_clear_business_data_keeps_config_and_sample_files(tmp_path, monkeypatch):
+    monkeypatch.setattr(schema, "DB_PATH", tmp_path / "clear.db")
+    schema.init_db()
+    schema.insert_products(
+        [{"sku_id": "CLEAR01", "sku_name": "待清空", "category": "测试", "cost": 1, "price": 2}]
+    )
+    schema.insert_sales(
+        [{"order_id": "CLEAR_ORDER", "ts": "2026-01-01 10:00", "sku_id": "CLEAR01", "qty": 1, "unit_price": 2}]
+    )
+    schema.set_config("min_support", "0.025")
+    before = {p.name: p.stat().st_size for p in SAMPLE.glob("*.csv")}
+
+    counts = schema.clear_business_data()
+
+    assert counts["products"] == 1
+    assert counts["transaction_items"] == 1
+    stats = schema.db_stats()
+    assert stats["products"] == 0
+    assert stats["transaction_items"] == 0
+    assert schema.get_config()["min_support"] == "0.025"
+    after = {p.name: p.stat().st_size for p in SAMPLE.glob("*.csv")}
+    assert before == after, "一键清空不能删除 data/sample 下的演示 CSV"

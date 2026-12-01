@@ -55,6 +55,7 @@ _unhide_macos_qt_plugins()
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
+from app.branding import APP_NAME
 from app.db import schema
 from app.llm.client import apply_config
 from app.paths import is_frozen, resource_path
@@ -64,8 +65,8 @@ from app.ui.theme import apply_theme
 
 def main() -> int:
     app = QApplication(sys.argv)
-    app.setApplicationName("智能仓储管理系统")
-    app.setApplicationDisplayName("智能仓储管理系统")
+    app.setApplicationName(APP_NAME)
+    app.setApplicationDisplayName(APP_NAME)
     app.setOrganizationName("SBTstudio")
     apply_theme(app)
 

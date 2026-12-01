@@ -127,6 +127,8 @@ class CashierPage(WorkPage):
         right_layout.addLayout(right_top)
 
         self.tbl_cart = QTableWidget()
+        self.tbl_cart.setObjectName("TicketTable")
+        self.tbl_cart.setAlternatingRowColors(False)
         setup_table(
             self.tbl_cart,
             ["SKU", "商品名", "单价", "数量", "小计", "操作"],
@@ -141,13 +143,15 @@ class CashierPage(WorkPage):
         total_row.addStretch(1)
         self.lbl_total = QLabel("合计 ¥0.00")
         self.lbl_total.setStyleSheet(
-            "font-size: 20px; font-weight: 700; color: #0F6E56;"
+            'font-family: "DIN Condensed","Bahnschrift Condensed","Arial Narrow";'
+            "font-size: 26px; font-weight: 700; color: #101110;"
         )
         total_row.addWidget(self.lbl_total)
         right_layout.addLayout(total_row)
 
         self.btn_checkout = QPushButton("结账")
-        self.btn_checkout.setMinimumHeight(40)
+        self.btn_checkout.setObjectName("CheckoutButton")
+        self.btn_checkout.setMinimumHeight(46)
         right_layout.addWidget(self.btn_checkout)
         splitter.addWidget(right)
 

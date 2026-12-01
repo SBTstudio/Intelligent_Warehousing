@@ -210,3 +210,99 @@ def test_build_all_suggestions_accepts_today():
         records, inventory, lead_time_days=3, today=date(2026, 11, 17)
     )
     assert result[0].suggest_date == date(2026, 11, 17)
+
+
+# =====================================================================
+# M3 增强：方向性、三件套、Top-K、利润权重、复杂小票
+# =====================================================================
+def test_directional_metrics_are_asymmetric():
+    baskets = []
+    baskets += [{"A", "B"}] * 10
+    baskets += [{"A"}] * 30
+    baskets += [{"B"}] * 10
+    baskets += [{"C"}] * 50
+    rules = basket.mine_rules(
+        baskets, min_support=0.05, min_confidence=0.1, max_len=2
+    )
+    ab = next(r for r in rules if r.antecedent == "A" and r.consequent == "B")
+    ba = next(r for r in rules if r.antecedent == "B" and r.consequent == "A")
+    assert ab.confidence == pytest.approx(10 / 40)
+    assert ab.confidence_reverse == pytest.approx(10 / 20)
+    assert ab.confidence != ba.confidence
+    assert ab.lift == pytest.approx(ba.lift)
+    assert ab.direction_gap == pytest.approx(0.25 - 0.5)
+    assert ab.added_value == pytest.approx(0.25 - 0.2)
+    assert ab.conviction > 0
+
+
+def test_three_item_rules_and_top_k():
+    baskets = (
+        [{"A", "B", "C"}] * 10
+        + [{"A", "B"}] * 5
+        + [{"C"}] * 20
+        + [{"D"}] * 20
+    )
+    rules = basket.mine_rules(
+        baskets,
+        min_support=0.05,
+        min_confidence=0.1,
+        max_len=3,
+        top_k=5,
+        rank_by="confidence",
+    )
+    assert len(rules) <= 5
+    found = {(r.antecedent, r.consequent) for r in rules}
+    assert ("A + B", "C") in found or ("A + C", "B") in found
+    assert all(r.confidence >= 0 for r in rules)
+    assert rules == sorted(rules, key=lambda r: r.confidence, reverse=True)
+
+
+def test_profit_weighting_uses_consequent_margin():
+    records = []
+    costs = {"A": 1.0, "B": 1.0}
+    # 60 张非空票：A 40、B 20、AB 15、C-only 15
+    for i in range(60):
+        order = f"T{i}"
+        if i < 15:
+            records.append({"order_id": order, "sku_id": "A", "qty": 1, "unit_price": 2.0})
+            records.append({"order_id": order, "sku_id": "B", "qty": 1, "unit_price": 10.0})
+        elif i < 40:
+            records.append({"order_id": order, "sku_id": "A", "qty": 1, "unit_price": 2.0})
+        elif i < 45:
+            records.append({"order_id": order, "sku_id": "B", "qty": 1, "unit_price": 10.0})
+        else:
+            records.append({"order_id": order, "sku_id": "C", "qty": 1, "unit_price": 2.0})
+    profiles = basket.build_basket_profiles(records, costs)
+    rules = basket.mine_rules(
+        [set(p.items) for p in profiles],
+        min_support=0.05,
+        min_confidence=0.1,
+        max_len=2,
+        profiles=profiles,
+        rank_by="profit",
+    )
+    ab = next(r for r in rules if r.antecedent == "A" and r.consequent == "B")
+    # 60 张非空票：A 40、B 20、AB 15；C-only 15
+    # 含 A 的 40 张票中，B 的实际毛利 = 15 × 9 = 135
+    # 独立基准 = 40/60 × (20 × 9) = 120，增量 = 15
+    assert ab.profit_consequent == pytest.approx(135.0)
+    assert ab.profit_incremental == pytest.approx(15.0)
+    assert ab.profit_per_basket == pytest.approx(135.0 / 40)
+
+
+def test_complex_receipt_net_quantity_and_returns():
+    records = [
+        {"order_id": "T1", "sku_id": "A", "qty": 2, "unit_price": 2.0, "ts": "2026-01-01"},
+        {"order_id": "T1", "sku_id": "A", "qty": 1, "unit_price": 3.0, "ts": "2026-01-01"},
+        {"order_id": "T1", "sku_id": "B", "qty": 1, "unit_price": 5.0, "ts": "2026-01-01"},
+        {"order_id": "T2", "sku_id": "A", "qty": 1, "unit_price": 2.0, "ts": "2026-01-02"},
+        {"order_id": "T2", "sku_id": "A", "qty": -1, "unit_price": 2.0, "ts": "2026-01-02"},
+        {"order_id": "T3", "sku_id": "C", "qty": -1, "unit_price": 4.0, "ts": "2026-01-03"},
+    ]
+    profiles = basket.build_basket_profiles(records, {"A": 1.0, "B": 2.0, "C": 1.0})
+    assert [p.order_id for p in profiles] == ["T1"]
+    p = profiles[0]
+    assert p.items["A"] == pytest.approx(3.0)
+    assert p.prices["A"] == pytest.approx(7.0 / 3.0)
+    assert p.profits["A"] == pytest.approx(7.0 - 3.0)
+    assert p.total_revenue == pytest.approx(12.0)

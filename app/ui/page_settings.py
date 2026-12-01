@@ -20,6 +20,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDoubleSpinBox,
     QFileDialog,
@@ -68,8 +69,8 @@ class SettingsPage(WorkPage):
         card = QWidget()
         card.setObjectName("Card")
         card.setStyleSheet(
-            "QWidget#Card { background: #FFFFFF; border: 1px solid #E2DFD4;"
-            " border-radius: 10px; }"
+            f"QWidget#Card {{ background: {COLORS['card']};"
+            f" border: 1px solid {COLORS['border_dark']}; border-radius: 0; }}"
         )
         card_layout = QVBoxLayout(card)
         card_layout.setContentsMargins(22, 18, 22, 18)
@@ -128,8 +129,8 @@ class SettingsPage(WorkPage):
         self.api_box = QWidget()
         self.api_box.setObjectName("ApiBox")
         self.api_box.setStyleSheet(
-            "QWidget#ApiBox { background: #F8F7F2; border: 1px solid #E8E5DA;"
-            " border-radius: 8px; }"
+            f"QWidget#ApiBox {{ background: {COLORS['bg']};"
+            f" border: 1px solid {COLORS['border_dark']}; border-radius: 0; }}"
         )
         api_layout = QVBoxLayout(self.api_box)
         api_layout.setContentsMargins(14, 12, 14, 12)
@@ -166,6 +167,24 @@ class SettingsPage(WorkPage):
         self.sp_api_timeout.setValue(60)
         api_form.addRow("请求超时", self.sp_api_timeout)
 
+        search_row = QWidget()
+        search_layout = QHBoxLayout(search_row)
+        search_layout.setContentsMargins(0, 0, 0, 0)
+        search_layout.setSpacing(8)
+        self.cb_web_search = QCheckBox("启用 DeepSeek 联网搜索")
+        self.cb_web_search.setToolTip(
+            "使用 DeepSeek 独立 Search API 搜索最近联动消息；"
+            "搜索词会发送到 DeepSeek，不发送本地销售数据。"
+        )
+        search_layout.addWidget(self.cb_web_search)
+        search_layout.addWidget(QLabel("每次条数"))
+        self.sp_search_count = QSpinBox()
+        self.sp_search_count.setRange(1, 20)
+        self.sp_search_count.setValue(6)
+        search_layout.addWidget(self.sp_search_count)
+        search_layout.addStretch(1)
+        api_form.addRow("联网搜索", search_row)
+
         probe_row = QWidget()
         probe_layout = QHBoxLayout(probe_row)
         probe_layout.setContentsMargins(0, 0, 0, 0)
@@ -182,7 +201,8 @@ class SettingsPage(WorkPage):
 
         self.lbl_api_note = hint_label(
             "隐私提示：第三方 API 只接收聚合后的统计摘要（SKU 数、销售额、补货行等），"
-            "不上传原始 CSV。API Key 会明文保存在本机 SQLite；公用电脑建议使用环境变量 "
+            "不上传原始 CSV。启用联网搜索时，只把搜索关键词发送到 DeepSeek，"
+            "不发送本地销售明细。API Key 会明文保存在本机 SQLite；公用电脑建议使用环境变量 "
             "SMARTWMS_API_KEY 覆盖。"
         )
         self.lbl_api_note.setStyleSheet(f"color: {COLORS['amber']}; font-size: 11px;")
@@ -272,6 +292,8 @@ class SettingsPage(WorkPage):
             self.sp_api_timeout.setValue(int(float(config.get("api_timeout", 60))))
         except (TypeError, ValueError):
             self.sp_api_timeout.setValue(60)
+        self.cb_web_search.setChecked(str(config.get("web_search_enabled", "1")) == "1")
+        self.sp_search_count.setValue(int(float(config.get("web_search_count", 6))))
 
         self._on_provider_changed()
         self._update_hint()
@@ -340,6 +362,8 @@ class SettingsPage(WorkPage):
             "api_model": self.cb_api_model.currentText().strip(),
             "api_key": self.ed_api_key.text().strip(),
             "api_timeout": str(self.sp_api_timeout.value()),
+            "web_search_enabled": "1" if self.cb_web_search.isChecked() else "0",
+            "web_search_count": str(self.sp_search_count.value()),
         }
         try:
             schema.set_configs(values)
@@ -381,6 +405,8 @@ class SettingsPage(WorkPage):
         self.cb_api_model.setCurrentText(defaults["api_model"])
         self.ed_api_key.setText(defaults["api_key"])
         self.sp_api_timeout.setValue(int(defaults["api_timeout"]))
+        self.cb_web_search.setChecked(str(defaults.get("web_search_enabled", "1")) == "1")
+        self.sp_search_count.setValue(int(defaults.get("web_search_count", 6)))
         self._on_provider_changed()
         style_pill(self.status, "已恢复默认值，记得点击保存", "amber")
         self.status.setVisible(True)

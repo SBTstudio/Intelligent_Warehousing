@@ -7,6 +7,7 @@ import contextlib
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
+    QFrame,
     QHBoxLayout,
     QLabel,
     QListWidget,
@@ -18,6 +19,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from app.branding import APP_NAME, APP_NAME_EN
 from app.db import schema
 from app.llm import tasks
 from app.llm.client import get_client
@@ -50,7 +52,7 @@ NAV_LABELS = [
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("智能仓储管理系统 · Smart WMS")
+        self.setWindowTitle(f"{APP_NAME} · {APP_NAME_EN}")
         self.resize(1320, 840)
         self.setMinimumSize(1120, 740)
 
@@ -60,7 +62,7 @@ class MainWindow(QMainWindow):
 
         central = QWidget()
         central.setObjectName("Root")
-        central.setStyleSheet("QWidget#Root { background: #F5F4EE; }")
+        central.setStyleSheet(f"QWidget#Root {{ background: {COLORS['bg']}; }}")
         self.setCentralWidget(central)
 
         layout = QHBoxLayout(central)
@@ -114,64 +116,102 @@ class MainWindow(QMainWindow):
         sidebar.setObjectName("Sidebar")
         sidebar.setFixedWidth(212)
         sidebar.setStyleSheet(
-            "QWidget#Sidebar { background: #EDEBE1; border: none; }"
+            f"QWidget#Sidebar {{ background: {COLORS['bg']}; border: none; }}"
         )
-        layout = QVBoxLayout(sidebar)
-        layout.setContentsMargins(0, 22, 0, 18)
+        outer = QHBoxLayout(sidebar)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+
+        # 左侧黑色书脊：竖排品牌
+        spine = QWidget()
+        spine.setFixedWidth(54)
+        spine.setStyleSheet("background: #101110; border: none;")
+        spine_layout = QVBoxLayout(spine)
+        spine_layout.setContentsMargins(0, 26, 0, 18)
+        spine_layout.setSpacing(6)
+        mark = QLabel("千\n斯")
+        mark.setAlignment(Qt.AlignHCenter | Qt.AlignTop)
+        mark.setStyleSheet(
+            'color: #F5F5F0; font-family: "Songti SC","STSong","SimSun",serif;'
+            "font-size: 25px; font-weight: 700; line-height: 1.3;"
+        )
+        spine_layout.addWidget(mark)
+        tag = QLabel("仓\n储\n终\n端")
+        tag.setAlignment(Qt.AlignHCenter | Qt.AlignTop)
+        tag.setStyleSheet(
+            'color: #8A8D88; font-family: "PingFang SC","Microsoft YaHei";'
+            "font-size: 9px; line-height: 1.8; letter-spacing: 2px;"
+        )
+        spine_layout.addWidget(tag)
+        spine_layout.addStretch(1)
+        seal = QLabel("千")
+        seal.setAlignment(Qt.AlignCenter)
+        seal.setFixedSize(28, 28)
+        seal.setStyleSheet(
+            "color: #B01F14; border: 1px solid #B01F14;"
+            'font-family: "Songti SC","STSong","SimSun",serif;'
+            "font-size: 15px; background: transparent;"
+        )
+        spine_layout.addWidget(seal, 0, Qt.AlignHCenter)
+        outer.addWidget(spine)
+
+        # 纸面导航
+        panel = QWidget()
+        panel.setStyleSheet(f"background: {COLORS['bg']}; border: none;")
+        layout = QVBoxLayout(panel)
+        layout.setContentsMargins(0, 22, 0, 16)
         layout.setSpacing(0)
 
-        brand = QLabel("智能仓储")
-        brand.setObjectName("Brand")
+        brand = QLabel(APP_NAME_EN)
         brand.setStyleSheet(
-            f"color: {COLORS['green']}; font-size: 20px; font-weight: 700;"
-            "padding-left: 22px; letter-spacing: 2px;"
+            'color: #101110; font-family: "DIN Condensed","Bahnschrift Condensed",'
+            '"Arial Narrow"; font-size: 24px; font-weight: 700;'
+            "padding-left: 18px; letter-spacing: 2px; background: transparent;"
         )
         layout.addWidget(brand)
-
-        subtitle = QLabel(f"SMART WMS  ·  v{APP_VERSION}")
+        subtitle = QLabel("仓储管理终端")
         subtitle.setStyleSheet(
-            f"color: {COLORS['muted']}; font-size: 10px; padding-left: 23px;"
-            "letter-spacing: 1px; background: transparent;"
+            "color: #4A4C48; font-size: 9px; padding-left: 19px;"
+            "letter-spacing: 2px; background: transparent;"
         )
         layout.addWidget(subtitle)
-        layout.addSpacing(20)
+        layout.addSpacing(16)
 
         self.nav = QListWidget()
         self.nav.setFocusPolicy(Qt.NoFocus)
+        self.nav.setSpacing(0)
         for index, label in enumerate(NAV_LABELS, start=1):
             item = QListWidgetItem(f"{index:02d}   {label}")
             self.nav.addItem(item)
-        self.nav.setStyleSheet(
-            "QListWidget { background: transparent; border: none; outline: none; }"
-            "QListWidget::item { height: 42px; padding-left: 14px; border-radius: 8px;"
-            " margin: 2px 10px; color: #4D4C46; font-size: 13px; }"
-            "QListWidget::item:hover { background: #E3E0D5; }"
-            "QListWidget::item:selected { background: #FFFFFF; color: #0F6E56;"
-            " font-weight: 600; border-left: 3px solid #0F6E56; }"
-        )
         layout.addWidget(self.nav, 1)
 
-        foot = QLabel("Python 3.12 · SQLite · Ollama / API\n数据默认保存在本机")
+        line = QFrame()
+        line.setFrameShape(QFrame.HLine)
+        line.setStyleSheet("color: #B6B8B3; background: #B6B8B3; max-height: 1px;")
+        layout.addWidget(line)
+
+        foot = QLabel("LOCAL SQLITE\nNO CLOUD")
         foot.setStyleSheet(
-            "color: #8A887F; font-size: 10px; padding-left: 22px;"
-            "line-height: 1.6; background: transparent;"
+            "color: #6C706A; font-size: 8px; padding-left: 18px;"
+            "line-height: 1.6; background: transparent; letter-spacing: 1px;"
         )
         layout.addWidget(foot)
+        outer.addWidget(panel, 1)
         return sidebar
 
     def _build_statusbar(self) -> None:
         bar = QStatusBar()
         self.setStatusBar(bar)
         self.status_label = QLabel("就绪")
-        self.status_label.setStyleSheet("padding-left: 8px; color: #6B6A64;")
+        self.status_label.setStyleSheet("padding-left: 8px; color: #4A4C48;")
         bar.addWidget(self.status_label, 1)
 
         self.db_label = QLabel("数据库：未初始化")
-        self.db_label.setStyleSheet("color: #6B6A64; padding-right: 14px;")
+        self.db_label.setStyleSheet("color: #4A4C48; padding-right: 14px;")
         bar.addPermanentWidget(self.db_label)
 
         self.model_label = QLabel("模型：检测中…")
-        self.model_label.setStyleSheet("color: #6B6A64; padding-right: 10px;")
+        self.model_label.setStyleSheet("color: #4A4C48; padding-right: 10px;")
         bar.addPermanentWidget(self.model_label)
 
     # ==========================================================

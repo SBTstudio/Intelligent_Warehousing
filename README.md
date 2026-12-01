@@ -1,6 +1,6 @@
 <div align="center">
 
-# 智能仓储管理系统
+# 千斯仓储
 
 **把收银小票和库存数据，变成能直接执行的补货、陈列和换季建议**
 
@@ -11,16 +11,16 @@
 ![SQLite](https://img.shields.io/badge/SQLite-3-003B57?logo=sqlite&logoColor=white)
 ![Ollama](https://img.shields.io/badge/Ollama-local%20LLM-111111)
 ![API](https://img.shields.io/badge/OpenAI-compatible-412991)
-![Tests](https://img.shields.io/badge/tests-79%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-90%20passed-brightgreen)
 [![Actions](https://github.com/SBTstudio/Intelligent_Warehousing/actions/workflows/tests.yml/badge.svg)](https://github.com/SBTstudio/Intelligent_Warehousing/actions/workflows/tests.yml)
 [![Release](https://img.shields.io/github/v/release/SBTstudio/Intelligent_Warehousing)](https://github.com/SBTstudio/Intelligent_Warehousing/releases/latest)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
-[功能](#功能一览) · [截图](#界面预览) · [快速开始](#快速开始) · [算法](#核心算法) · [文档](#文档) · [发布说明](docs/RELEASE_v1.0.6.md)
+[功能](#功能一览) · [截图](#界面预览) · [快速开始](#快速开始) · [算法](#核心算法) · [文档](#文档) · [发布说明](docs/RELEASE_v1.0.7.md)
 
 </div>
 
-![智能仓储管理系统 - 购物篮分析](preview.png)
+![千斯仓储 - 购物篮分析](preview.png)
 
 ---
 
@@ -90,9 +90,9 @@ SQLite 数据库，用可解释的统计算法算出：
 
 ## 界面预览
 
-| 首页：营业入口 + 精简指南 | 收银台：一张小票多次扫码 |
+| 首页：千斯仓储纸墨终端 | 收银台：深色小票 + 信号青 |
 |---|---|
-| ![首页](screenshots/13-home.png) | ![收银台](screenshots/14-cashier.png) |
+| ![首页](screenshots/20-home-qiansi.png) | ![收银台](screenshots/21-cashier-qiansi.png) |
 
 | 数据导入：校验 + 预览 + 中文模板 | 实时库存：建档 / 卖出 / 补货 |
 |---|---|
@@ -428,9 +428,9 @@ Intelligent_Warehousing/
 │       ├── page_settings.py
 │       └── widgets/chart_view.py
 │
-├── tests/                     79 个自动化测试
+├── tests/                     90 个自动化测试
 ├── tools/                     假数据 / 容量压测 / 环境自检
-├── data/sample/               120 天示例数据
+├── data/sample/               183 天 / 102 SKU 演示数据
 ├── screenshots/               README 截图
 └── docs/                      需求 / 概要设计 / 用户手册 / 测试报告 / 发布说明
 ```
@@ -441,7 +441,7 @@ Intelligent_Warehousing/
 
 ```bash
 pytest -q
-# 79 passed in 0.32s
+# 90 passed in 3.98s
 ```
 
 | 测试文件 | 用例 | 内容 |
@@ -452,6 +452,7 @@ pytest -q
 | `tests/test_seasonal.py` | 7 | 同比、环比、斜率、季节指数 |
 | `tests/test_llm.py` | 19 | 降级、JSON 提取、第三方 API 协议/鉴权、任务兜底 |
 | `tests/test_updater.py` | 5 | 版本比较、平台资产选择、下载、检查更新 |
+| `tests/test_web_search.py` | 6 | DeepSeek Search / Fetch、鉴权、URL 校验、结果格式化 |
 | `tests/test_realtime.py` | 10 | 建档、卖出、补货、删除/恢复、库存不足、扫码解析、时间戳 |
 
 手工验收清单、性能数据、异常路径见 [测试报告](docs/测试报告.md)。
@@ -541,6 +542,7 @@ S001,青岛啤酒,饮料,3.20,5.50
 - [x] v1.0.4：首页 + 收银台（一张小票多次扫码结账）、补货日基准修正
 - [x] v1.0.5：收银台选中加入、应用内检查更新
 - [x] v1.0.6：SKU 软删除 / 恢复
+- [x] v1.0.7：千斯仓储品牌、方向性购物篮、复杂小票、DeepSeek Search / Fetch、演示数据更新
 - [ ] v1.1：手动逐行录入（需求 2.4.3）、按周聚合的 XYZ 判断
 - [ ] v1.2：按内存自动推荐模型档位、API 用量统计
 - [ ] v2.0：客户画像与相似用户陈列优化（M14，需真实会员数据）
@@ -554,11 +556,12 @@ S001,青岛啤酒,饮料,3.20,5.50
 | [需求分析](docs/需求分析.md) | 需求条目、追踪矩阵、验收标准 |
 | [概要设计](docs/概要设计.md) | 架构、数据模型、算法、LLM 调用链 |
 | [用户手册](docs/用户手册.md) | 安装、页面操作、数据格式、FAQ |
-| [测试报告](docs/测试报告.md) | 79 个测试、性能实测、手工验收 |
+| [测试报告](docs/测试报告.md) | 90 个测试、性能实测、手工验收 |
 | [数据存储设计](docs/数据存储设计说明.md) | 三年容量、索引、ANALYZE 实测 |
 | [功能拆解与开发路线](docs/功能拆解与开发路线.md) | 历史规划与工时 |
 | [开发分工与进度](docs/开发分工与进度.md) | 两人分工、复盘、答辩分工 |
 | [5 分钟演示脚本](docs/演示脚本.md) | 答辩现场演示流程与追问答案 |
+| [发布说明 v1.0.7](docs/RELEASE_v1.0.7.md) | 千斯仓储 + 深度分析 + DeepSeek 联网 |
 | [发布说明 v1.0.6](docs/RELEASE_v1.0.6.md) | SKU 删除 + 收银台改进 |
 | [发布说明 v1.0.5](docs/RELEASE_v1.0.5.md) | 收银台改进 + 应用内更新 |
 | [发布说明 v1.0.4](docs/RELEASE_v1.0.4.md) | 收银台 + 首页版本 |

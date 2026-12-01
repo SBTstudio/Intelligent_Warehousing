@@ -3,6 +3,27 @@
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.0.7] - 2026-12-01
+
+千斯仓储品牌、方向性购物篮、复杂演示数据与 DeepSeek 联网。
+
+### Added
+
+- 软件显示名改为「千斯仓储 / QIANSI」；
+- 千斯仓储纸墨 / 信号青主题：全直角、宋体标题、黑色书脊、深色小票面板；
+- 购物篮方向性指标：A→B / B→A 置信度、方向差、确信度、q 值；
+- 三件套规则、Top-K、按 lift / 置信度 / 增量毛利 / 方向差排序；
+- 复杂小票处理：重复 SKU、退货净数量、折扣价、空订单；
+- 商超模拟演示数据：102 SKU / 27,450 小票 / 83,794 明细；
+- 「一键清空数据」：只清数据库，不删除 data/sample；
+- DeepSeek Search / Fetch：分析报告可直接搜索最近联动消息或抓取 URL；
+- 新增 6 个 Search / Fetch 测试，总计 90 passed。
+
+### Changed
+
+- 补货日以打开软件当天为基准；
+- 示例数据脚本默认不覆盖已有 data/sample，需要 `--force`。
+
 ## [1.0.6] - 2026-11-17
 
 新增 SKU 软删除 / 恢复。
@@ -195,6 +216,7 @@
 - 暂未打包 exe / dmg。
 - 示例数据日销量波动较大，XYZ 分类多为 Z；文档中已说明。
 
+[1.0.7]: https://github.com/SBTstudio/Intelligent_Warehousing/releases/tag/v1.0.7
 [1.0.6]: https://github.com/SBTstudio/Intelligent_Warehousing/releases/tag/v1.0.6
 [1.0.5]: https://github.com/SBTstudio/Intelligent_Warehousing/releases/tag/v1.0.5
 [1.0.4]: https://github.com/SBTstudio/Intelligent_Warehousing/releases/tag/v1.0.4

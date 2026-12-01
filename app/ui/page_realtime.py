@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
 from app.core import realtime
 from app.ui.base_page import WorkPage
 from app.ui.helpers import fill_table, hint_label, pill, setup_table, style_pill
+from app.ui.theme import COLORS
 
 SOURCE_CHOICES = [
     ("手动", realtime.SOURCE_MANUAL),
@@ -61,8 +62,8 @@ class RealtimePage(WorkPage):
         card = QWidget()
         card.setObjectName("Card")
         card.setStyleSheet(
-            "QWidget#Card { background: #FFFFFF; border: 1px solid #E2DFD4;"
-            " border-radius: 10px; }"
+            f"QWidget#Card {{ background: {COLORS['card']};"
+            f" border: 1px solid {COLORS['border_dark']}; border-radius: 0; }}"
         )
         grid = QGridLayout(card)
         grid.setContentsMargins(18, 14, 18, 14)

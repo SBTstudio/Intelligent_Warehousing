@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QListWidget,
+    QMessageBox,
     QPushButton,
     QTableWidget,
 )
@@ -84,12 +85,16 @@ class ImportPage(WorkPage):
         row.addStretch(1)
         self.btn_sample = QPushButton("一键载入示例数据")
         row.addWidget(self.btn_sample)
+        self.btn_clear = QPushButton("一键清空数据")
+        self.btn_clear.setProperty("variant", "danger")
+        row.addWidget(self.btn_clear)
         self.body.addLayout(row)
 
         self.btn_receipt.clicked.connect(lambda: self._choose("receipt"))
         self.btn_inventory.clicked.connect(lambda: self._choose("inventory"))
         self.btn_products.clicked.connect(lambda: self._choose("products"))
         self.btn_sample.clicked.connect(self._load_sample)
+        self.btn_clear.clicked.connect(self._clear_data)
 
         template_row = QHBoxLayout()
         template_row.setSpacing(8)
@@ -302,8 +307,44 @@ class ImportPage(WorkPage):
         self.data_imported.emit(kind)
         self.refresh()
 
+    def _clear_data(self) -> None:
+        answer = QMessageBox.question(
+            self,
+            "一键清空数据",
+            "确定清空数据库里的商品、销售、库存、库存流水和历史报告吗？\n\n"
+            "参数配置会保留；data/sample 下的演示 CSV 不会被删除，"
+            "清空后仍然可以重新一键载入。",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            schema.clear_business_data()
+            schema.analyze()
+        except Exception as exc:
+            QApplication.restoreOverrideCursor()
+            self._set_error(f"清空数据失败：{exc}")
+            return
+        finally:
+            if QApplication.overrideCursor() is not None:
+                QApplication.restoreOverrideCursor()
+
+        self._clear_pending()
+        self.table.setRowCount(0)
+        self.error_list.setVisible(False)
+        self.lbl_info.setText(
+            "数据库已清空。演示 CSV 仍保留在 data/sample，可重新点「一键载入示例数据」。"
+        )
+        style_pill(self.status, "已清空", "green")
+        self.status.setVisible(True)
+        self.lbl_warn.setText("参数配置未变；demo 文件未被删除")
+        self.data_imported.emit("clear")
+        self.refresh()
+
     def _load_sample(self) -> None:
-        """一键载入 data/sample 下的 30 个 SKU / 120 天示例数据。"""
+        """一键载入 data/sample 下的演示数据（小票 / 商品 / 库存 CSV）。"""
         paths = {
             "products": SAMPLE_DIR / "products.csv",
             "receipt": SAMPLE_DIR / "receipts.csv",

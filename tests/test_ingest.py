@@ -52,13 +52,13 @@ def test_normalize_columns_aliases():
 def test_validate_sample_receipt_ok():
     result = ingest.validate_receipt(SAMPLE / "receipts.csv")
     assert result.ok, result.errors[:5]
-    assert len(result.rows) == 4295
+    assert len(result.rows) == 83794
     first = result.rows[0]
     assert first["order_id"] == "T00001"
-    assert first["sku_id"] == "S002"
+    assert first["sku_id"] == "S021"
     assert first["qty"] == 2
-    assert first["date"].startswith("2026-06-16")
-    assert first["unit_price"] == pytest.approx(4.0)
+    assert first["date"].startswith("2026-06-01")
+    assert first["unit_price"] == pytest.approx(7.5)
 
 
 def test_validate_dirty_file_reports_line_numbers():
@@ -124,7 +124,7 @@ def test_validate_inventory(tmp_path):
 def test_validate_products():
     result = ingest.validate_products(SAMPLE / "products.csv")
     assert result.ok
-    assert len(result.rows) == 30
+    assert len(result.rows) == 102
     assert result.rows[0]["sku_id"] == "S001"
     assert result.rows[0]["sku_name"] == "青岛啤酒"
 
@@ -140,8 +140,8 @@ def test_original_file_is_not_modified():
 
 def test_load_sample_returns_records_and_inventory():
     records, inventory = ingest.load_sample()
-    assert len(records) > 2000
-    assert len(inventory) == 30
+    assert len(records) > 50_000
+    assert len(inventory) == 102
     assert all("date" in row and "ts" in row for row in records[:10])
 
 
