@@ -47,7 +47,7 @@ class ChartCanvas(FigureCanvas):
     """可直接 addWidget 到布局里的图表画布。"""
 
     def __init__(self, parent=None, width=6.0, height=3.6, dpi=100):
-        self.figure = Figure(figsize=(width, height), dpi=dpi, facecolor="#FFFFFF")
+        self.figure = Figure(figsize=(width, height), dpi=dpi, facecolor=COLORS["card"])
         super().__init__(self.figure)
         self.setParent(parent)
         self.axes = self.figure.add_subplot(111)
@@ -55,9 +55,9 @@ class ChartCanvas(FigureCanvas):
         self._style_axes()
 
     def _style_axes(self) -> None:
-        self.axes.set_facecolor("#FFFFFF")
+        self.axes.set_facecolor(COLORS["card"])
         for spine in self.axes.spines.values():
-            spine.set_color(COLORS["border"])
+            spine.set_color(COLORS["border_dark"])
         self.axes.tick_params(colors=COLORS["muted"], labelsize=8)
         self.axes.title.set_color(COLORS["ink"])
 

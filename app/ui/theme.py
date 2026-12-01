@@ -134,7 +134,7 @@ QHeaderView::section {
     background: #26262A;
     color: #F2F2F2;
     border: none;
-    border-bottom: 2px solid #14D0D0;
+    border-bottom: 1px solid #3C3C3C;
     border-right: 1px solid #3C3C3C;
     padding: 8px 7px;
     font-size: 11px;
