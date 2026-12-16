@@ -29,7 +29,9 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
+    QScrollArea,
     QSpinBox,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -66,20 +68,27 @@ class SettingsPage(WorkPage):
         self._model_worker: FunctionWorker | None = None
         self._probe_populate = False
 
-        card = QWidget()
-        card.setObjectName("Card")
-        card.setStyleSheet(
-            f"QWidget#Card {{ background: {COLORS['card']};"
-            f" border: 1px solid {COLORS['border_dark']}; border-radius: 0; }}"
-        )
-        card_layout = QVBoxLayout(card)
-        card_layout.setContentsMargins(22, 18, 22, 18)
-        card_layout.setSpacing(10)
+        self.tabs = QTabWidget()
+        self.body.addWidget(self.tabs, 1)
 
-        title = QLabel("业务参数")
-        title.setObjectName("SectionTitle")
-        card_layout.addWidget(title)
+        def section(label):
+            scroll = QScrollArea()
+            scroll.setWidgetResizable(True)
+            scroll.setStyleSheet("QScrollArea { background: #1F1F22; border: none; }")
+            scroll.viewport().setAutoFillBackground(False)
+            scroll.setFrameShape(QScrollArea.NoFrame)
+            content = QWidget()
+            layout = QVBoxLayout(content)
+            layout.setContentsMargins(18, 10, 18, 10)
+            layout.setSpacing(12)
+            layout.setSizeConstraint(QVBoxLayout.SetMinAndMaxSize)
+            scroll.setWidget(content)
+            content.setAutoFillBackground(False)
+            self.tabs.addTab(scroll, label)
+            return layout
 
+        card_layout = section("业务参数")
+        model_layout = section("模型与 API")
         form = QFormLayout()
         form.setSpacing(12)
         form.setLabelAlignment(Qt.AlignRight | Qt.AlignVCenter)
@@ -111,19 +120,23 @@ class SettingsPage(WorkPage):
         self.sp_slow_days.setSuffix(" 天")
         form.addRow("滞销判定周转天数阈值", self.sp_slow_days)
 
+        card_layout.addLayout(form)
+        self.model_form = QFormLayout()
+        self.model_form.setSpacing(10)
+        self.model_form.setLabelAlignment(Qt.AlignRight | Qt.AlignVCenter)
         self.cb_provider = QComboBox()
         self.cb_provider.addItem("Ollama 本地模型（数据不出本机）", PROVIDER_OLLAMA)
         self.cb_provider.addItem("第三方 OpenAI 兼容 API", PROVIDER_OPENAI)
         self.cb_provider.currentIndexChanged.connect(self._on_provider_changed)
-        form.addRow("模型来源", self.cb_provider)
+        self.model_form.addRow("模型来源", self.cb_provider)
 
         self.cb_model = QComboBox()
         self.cb_model.setEditable(True)
         self.cb_model.addItems(MODEL_CHOICES)
         self.cb_model.setMinimumWidth(180)
-        form.addRow("本地模型档位", self.cb_model)
+        self.model_form.addRow("本地模型档位", self.cb_model)
 
-        card_layout.addLayout(form)
+        model_layout.addLayout(self.model_form)
 
         # ---------- 第三方 API 配置 ----------
         self.api_box = QWidget()
@@ -134,14 +147,14 @@ class SettingsPage(WorkPage):
         )
         api_layout = QVBoxLayout(self.api_box)
         api_layout.setContentsMargins(14, 12, 14, 12)
-        api_layout.setSpacing(8)
+        api_layout.setSpacing(6)
 
         api_title = QLabel("第三方 OpenAI 兼容 API")
         api_title.setObjectName("SectionTitle")
         api_layout.addWidget(api_title)
 
         api_form = QFormLayout()
-        api_form.setSpacing(10)
+        api_form.setSpacing(9)
         api_form.setLabelAlignment(Qt.AlignRight | Qt.AlignVCenter)
 
         self.ed_api_base = QLineEdit()
@@ -151,6 +164,7 @@ class SettingsPage(WorkPage):
         self.cb_api_model = QComboBox()
         self.cb_api_model.setEditable(True)
         self.cb_api_model.setMinimumWidth(220)
+        self.cb_api_model.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.cb_api_model.addItems(
             ["deepseek-flash", "deepseek-v4-pro", "qwen-plus", "gpt-4o-mini", "moonshot-v1-8k"]
         )
@@ -194,6 +208,9 @@ class SettingsPage(WorkPage):
         self.btn_test.clicked.connect(self._test_connection)
         probe_layout.addWidget(self.btn_test)
         self.lbl_api_status = hint_label("")
+        self.lbl_api_status.setTextFormat(Qt.PlainText)
+        self.lbl_api_status.setMinimumWidth(0)
+        self.lbl_api_status.setTextInteractionFlags(Qt.TextSelectableByMouse)
         probe_layout.addWidget(self.lbl_api_status, 1)
         api_form.addRow("", probe_row)
 
@@ -209,13 +226,15 @@ class SettingsPage(WorkPage):
         self.lbl_api_note.setWordWrap(True)
         api_layout.addWidget(self.lbl_api_note)
 
-        card_layout.addWidget(self.api_box)
+        model_layout.addWidget(self.api_box)
 
         self.lbl_hint = hint_label("")
         self.lbl_hint.setStyleSheet(f"color: {COLORS['muted']}; font-size: 12px;")
         card_layout.addWidget(self.lbl_hint)
 
-        self.body.addWidget(card)
+        self.model_hint = hint_label("本地模型需要先在 Ollama 中安装。")
+        model_layout.addWidget(self.model_hint)
+        model_layout.addStretch(1)
 
         actions = QHBoxLayout()
         actions.setSpacing(8)
@@ -242,15 +261,17 @@ class SettingsPage(WorkPage):
         backup_row.addWidget(self.btn_backup)
         backup_row.addWidget(self.btn_dir)
         backup_row.addStretch(1)
-        self.body.addLayout(backup_row)
+        card_layout.addLayout(backup_row)
 
         self.lbl_stats = hint_label("正在读取数据库统计…")
-        self.body.addWidget(self.lbl_stats)
-        self.body.addStretch(1)
+        card_layout.addWidget(self.lbl_stats)
+        card_layout.addStretch(1)
 
         self.btn_save.clicked.connect(self._save)
         self.btn_restore.clicked.connect(self._restore)
         self.btn_models.clicked.connect(lambda: self._run_probe(populate=True))
+        self.tabs.currentChanged.connect(lambda i: self.btn_models.setVisible(i == 1))
+        self.btn_models.hide()
         self.btn_backup.clicked.connect(self._backup)
         self.btn_dir.clicked.connect(self._open_dir)
         self.sp_service_level.valueChanged.connect(self._update_hint)
@@ -301,17 +322,11 @@ class SettingsPage(WorkPage):
     def _on_provider_changed(self, *args) -> None:
         is_api = self.cb_provider.currentData() == PROVIDER_OPENAI
         self.api_box.setVisible(is_api)
-        if is_api:
-            self.lbl_hint.setText(
-                "已选择第三方 API：报告生成会把聚合摘要发送到填写的服务商；"
-                "库存、补货、分类仍在本机计算。"
-            )
-        else:
-            self._update_hint()
+        self.model_form.setRowVisible(self.cb_model, not is_api)
+        self.model_hint.setVisible(not is_api)
+        self._update_hint()
 
     def _update_hint(self) -> None:
-        if self.cb_provider.currentData() == PROVIDER_OPENAI:
-            return
         try:
             z = replenish.z_for(self.sp_service_level.value())
         except Exception:
@@ -335,10 +350,12 @@ class SettingsPage(WorkPage):
         provider = self.cb_provider.currentData()
         if provider == PROVIDER_OPENAI:
             if not self.ed_api_base.text().strip():
+                self.tabs.setCurrentIndex(1)
                 style_pill(self.status, "请填写 API Base URL", "red")
                 self.status.setVisible(True)
                 return
             if not self.cb_api_model.currentText().strip():
+                self.tabs.setCurrentIndex(1)
                 style_pill(self.status, "请填写 API 模型名", "red")
                 self.status.setVisible(True)
                 return
@@ -479,7 +496,7 @@ class SettingsPage(WorkPage):
                 self.lbl_api_status.setText(
                     "本地模型：" + ("、".join(models) if models else "未检测到模型")
                 )
-                self.lbl_stats.setText(
+                self.model_hint.setText(
                     "已安装模型：" + ("、".join(models) if models else "无")
                     + "　（下拉框可手动输入其他模型名）"
                 )

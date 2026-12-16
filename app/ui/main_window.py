@@ -4,15 +4,12 @@ from __future__ import annotations
 
 import contextlib
 
-from PySide6.QtCore import QEasingCurve, QPoint, QPropertyAnimation, QSize, Qt, QTimer
+from PySide6.QtCore import QEasingCurve, QPoint, QPropertyAnimation, QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QComboBox,
-    QFrame,
     QHBoxLayout,
     QLabel,
-    QListWidget,
-    QListWidgetItem,
     QMainWindow,
     QPushButton,
     QStackedWidget,
@@ -26,7 +23,7 @@ from app.db import schema
 from app.llm import tasks
 from app.llm.client import get_client
 from app.paths import resource_path
-from app.ui.appearance import CITIES, Landing, apply_mode, daylight
+from app.ui.appearance import CITIES, apply_mode, daylight
 from app.ui.page_basket import BasketPage
 from app.ui.page_cashier import CashierPage
 from app.ui.page_home import HomePage
@@ -35,6 +32,7 @@ from app.ui.page_realtime import RealtimePage
 from app.ui.page_replenish import ReplenishPage
 from app.ui.page_report import ReportPage
 from app.ui.page_settings import SettingsPage
+from app.ui.terminal import terminal
 from app.ui.theme import COLORS
 from app.ui.widgets.paper_root import PaperRoot
 from app.ui.worker import FunctionWorker, stop_worker
@@ -72,8 +70,6 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
 
-        layout.addWidget(self._build_sidebar())
-
         self.stack = QStackedWidget()
         self.pages = [
             HomePage(),
@@ -90,9 +86,6 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.stack, 1)
 
         self._build_statusbar()
-
-        self.nav.currentRowChanged.connect(self._change_page)
-        self.nav.setCurrentRow(0)
 
         self.home_page = self.pages[0]
         self.cashier_page = self.pages[1]
@@ -116,7 +109,7 @@ class MainWindow(QMainWindow):
         root.setSpacing(0)
         bar = QHBoxLayout()
         bar.setContentsMargins(20, 8, 20, 8)
-        home = QPushButton("千斯仓储    /    首页")
+        home = QPushButton("←  返回工作台")
         home.setProperty("variant", "ghost")
         home.clicked.connect(self.open_home)
         bar.addWidget(home)
@@ -131,9 +124,13 @@ class MainWindow(QMainWindow):
         bar.addWidget(QLabel("外观"))
         bar.addWidget(self.mode)
         bar.addWidget(self.city)
-        root.addLayout(bar)
+        self.toolbar = QWidget()
+        self.toolbar.setLayout(bar)
+        self.toolbar.hide()
+        root.addWidget(self.toolbar)
         self.views = QStackedWidget()
-        self.views.addWidget(Landing(self))
+        self.web = terminal(self)
+        self.views.addWidget(self.web)
         self.views.addWidget(central)
         root.addWidget(self.views, 1)
         self.statusBar().hide()
@@ -163,134 +160,18 @@ class MainWindow(QMainWindow):
             apply_mode(self, light)
 
     def open_home(self):
+        self.toolbar.hide()
         self.views.setCurrentIndex(0)
+        self.web.page().runJavaScript(
+            "resumeTerminal(true)" if self.stack.currentIndex() == 1 else "resumeTerminal(false)"
+        )
         self.statusBar().hide()
 
     def open_page(self, index):
         self.views.setCurrentIndex(1)
         self.statusBar().show()
-        if self.nav.currentRow() == index:
-            self._change_page(index)
-        else:
-            self.nav.setCurrentRow(index)
-
-    def _build_sidebar(self) -> QWidget:
-        sidebar = QWidget()
-        sidebar.setObjectName("Sidebar")
-        sidebar.setFixedWidth(212)
-        sidebar.setStyleSheet(f"QWidget#Sidebar {{ background: {COLORS['bg']}; border: none; }}")
-        outer = QHBoxLayout(sidebar)
-        outer.setContentsMargins(0, 0, 0, 0)
-        outer.setSpacing(0)
-
-        # 左侧黑色书脊：竖排品牌
-        spine = QWidget()
-        spine.setFixedWidth(54)
-        spine.setStyleSheet("background: #101110; border: none;")
-        spine_layout = QVBoxLayout(spine)
-        spine_layout.setContentsMargins(0, 26, 0, 18)
-        spine_layout.setSpacing(6)
-        mark = QLabel("千\n斯")
-        mark.setAlignment(Qt.AlignHCenter | Qt.AlignTop)
-        mark.setStyleSheet(
-            'color: #F5F5F0; font-family: "Songti SC","STSong","SimSun",serif;'
-            "font-size: 25px; font-weight: 700; line-height: 1.3;"
-        )
-        spine_layout.addWidget(mark)
-        tag = QLabel("仓\n储\n终\n端")
-        tag.setAlignment(Qt.AlignHCenter | Qt.AlignTop)
-        tag.setStyleSheet(
-            'color: #8A8D88; font-family: "PingFang SC","Microsoft YaHei";'
-            "font-size: 9px; line-height: 1.8; letter-spacing: 2px;"
-        )
-        spine_layout.addWidget(tag)
-        spine_layout.addStretch(1)
-        seal = QLabel("千")
-        seal.setAlignment(Qt.AlignCenter)
-        seal.setFixedSize(28, 28)
-        seal.setStyleSheet(
-            "color: #B01F14; border: 1px solid #B01F14;"
-            'font-family: "Songti SC","STSong","SimSun",serif;'
-            "font-size: 15px; background: transparent;"
-        )
-        spine_layout.addWidget(seal, 0, Qt.AlignHCenter)
-        outer.addWidget(spine)
-
-        # 纸面导航
-        panel = QWidget()
-        panel.setStyleSheet(f"background: {COLORS['bg']}; border: none;")
-        layout = QVBoxLayout(panel)
-        layout.setContentsMargins(0, 22, 0, 16)
-        layout.setSpacing(0)
-
-        brand = QLabel(APP_NAME_EN)
-        brand.setStyleSheet(
-            'color: #F2F2F2; font-family: "DIN Condensed","Avenir Next Condensed",'
-            '"Arial Narrow"; font-size: 24px; font-weight: 700;'
-            "padding-left: 18px; letter-spacing: 2px; background: transparent;"
-        )
-        layout.addWidget(brand)
-        subtitle = QLabel("仓储管理终端")
-        subtitle.setStyleSheet(
-            "color: #A6A6A6; font-size: 9px; padding-left: 19px;letter-spacing: 2px; background: transparent;"
-        )
-        layout.addWidget(subtitle)
-        layout.addSpacing(16)
-
-        self.nav = QListWidget()
-        self.nav.setFocusPolicy(Qt.NoFocus)
-        self.nav.setSpacing(0)
-        english = [
-            "COMMAND",
-            "CASHIER",
-            "INGEST",
-            "INVENTORY",
-            "BASKET",
-            "SUPPLY",
-            "REPORT",
-            "CONFIG",
-        ]
-        for index, label in enumerate(NAV_LABELS, start=1):
-            item = QListWidgetItem()
-            item.setSizeHint(QSize(158, 54))
-            self.nav.addItem(item)
-            row = QWidget()
-            row.setAttribute(Qt.WA_TransparentForMouseEvents, True)
-            row.setAutoFillBackground(False)
-            row.setStyleSheet("background: transparent;")
-            row_layout = QHBoxLayout(row)
-            row_layout.setContentsMargins(16, 6, 4, 6)
-            row_layout.setSpacing(9)
-            num = QLabel(f"{index:02d}")
-            num.setFixedWidth(20)
-            num.setStyleSheet("color: #14D0D0; font-family: Menlo, monospace; font-size: 8px;background: transparent;")
-            text_col = QVBoxLayout()
-            text_col.setContentsMargins(0, 0, 0, 0)
-            text_col.setSpacing(0)
-            cn = QLabel(label)
-            cn.setStyleSheet("color: #F2F2F2; font-size: 12px; background: transparent;")
-            en = QLabel(english[index - 1])
-            en.setStyleSheet("color: #8A8D88; font-family: Menlo, monospace; font-size: 7px;background: transparent;")
-            text_col.addWidget(cn)
-            text_col.addWidget(en)
-            row_layout.addWidget(num, 0, Qt.AlignTop)
-            row_layout.addLayout(text_col, 1)
-            self.nav.setItemWidget(item, row)
-        layout.addWidget(self.nav, 1)
-
-        line = QFrame()
-        line.setFrameShape(QFrame.HLine)
-        line.setStyleSheet("color: #B6B8B3; background: #B6B8B3; max-height: 1px;")
-        layout.addWidget(line)
-
-        foot = QLabel("LOCAL SQLITE\nNO CLOUD")
-        foot.setStyleSheet(
-            "color: #8A8D88; font-size: 8px; padding-left: 18px;"
-            "line-height: 1.6; background: transparent; letter-spacing: 1px;"
-        )
-        layout.addWidget(foot)
-        outer.addWidget(panel, 1)
-        return sidebar
+        self.toolbar.show()
+        self._change_page(index)
 
     def _build_statusbar(self) -> None:
         bar = QStatusBar()
@@ -321,7 +202,7 @@ class MainWindow(QMainWindow):
         }
         index = mapping.get(key)
         if index is not None:
-            self.nav.setCurrentRow(index)
+            self.open_page(index)
 
     def _on_sale_completed(self, order_id: str) -> None:
         self._on_data_imported("cashier")
@@ -383,6 +264,8 @@ class MainWindow(QMainWindow):
         self._model_worker.start()
 
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt 接口
+        for worker in self.bridge.workers.values():
+            worker.wait()
         for page in self.pages:
             shutdown = getattr(page, "shutdown", None)
             if callable(shutdown):

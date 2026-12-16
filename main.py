@@ -74,6 +74,21 @@ def main() -> int:
     if icon_path.exists():
         app.setWindowIcon(QIcon(str(icon_path)))
 
+    if sys.argv[1:] == ["--verify-ui"]:
+        import tempfile
+        import traceback
+
+        from app.ui.verify_release import verify
+
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                schema.DB_PATH = Path(tmp) / "verify.db"
+                schema.init_db()
+                return verify()
+        except Exception:
+            Path("ui-error.txt").write_text(traceback.format_exc(), encoding="utf-8")
+            return 1
+
     # 建表。重复调用是安全的；首次运行会在 data/ 下生成 app.db
     try:
         schema.init_db()

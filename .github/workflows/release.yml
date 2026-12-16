@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v1.1.0)"
+        description: "Release tag (e.g. v1.1.1)"
         required: true
-        default: "v1.1.0"
+        default: "v1.1.1"
 
 permissions:
   contents: write
@@ -41,8 +41,30 @@ jobs:
       - name: Rename artifact
         run: Move-Item -Force dist/SmartWMS.exe dist/SmartWMS-Windows-x64.exe
 
-      - name: Show result
-        run: dir dist
+      - name: Verify Windows executable at 100% and 125%
+        timeout-minutes: 10
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: |
+          New-Item -Type Directory -Path evidence
+          foreach ($scale in @("1", "1.25")) {
+            $env:QT_SCALE_FACTOR = $scale
+            $p = Start-Process -FilePath "$PWD/dist/SmartWMS-Windows-x64.exe" -ArgumentList "--verify-ui" -Wait -PassThru -WorkingDirectory "$PWD"
+            if ($p.ExitCode -ne 0 -or !(Test-Path ui-evidence/layout.json)) {
+              if (Test-Path ui-error.txt) { Get-Content ui-error.txt }
+              throw "Windows UI verification failed at $scale"
+            }
+            Move-Item ui-evidence "evidence/windows-$scale"
+          }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-ui
+          path: evidence/
+          if-no-files-found: warn
+
 
       - uses: actions/upload-artifact@v4
         with:
@@ -74,6 +96,24 @@ jobs:
           python -m PyInstaller --noconfirm --clean packaging/SmartWMS.spec
           codesign --force --deep --sign - dist/SmartWMS.app || true
 
+      - name: Verify packaged Mac UI
+        timeout-minutes: 5
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu
+        run: |
+          dist/SmartWMS.app/Contents/MacOS/SmartWMS --verify-ui || { cat ui-error.txt; exit 1; }
+          test -s ui-evidence/layout.json
+          mkdir evidence
+          mv ui-evidence evidence/mac-ui
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-ui
+          path: evidence/
+          if-no-files-found: warn
+
       - name: Build dmg
         run: |
           rm -rf dist/dmg
@@ -103,14 +143,14 @@ jobs:
           path: artifacts
           merge-multiple: true
 
-      - name: List assets
-        run: ls -lh artifacts
+      - name: Compare desktop layouts
+        run: python tools/compare_layouts.py artifacts/mac-ui artifacts/windows-1 artifacts/windows-1.25
 
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.tag || github.ref_name }}
-          name: "v1.1.0 — 千斯仓储 · 昼夜主题与多模型补货"
-          body_path: docs/RELEASE_v1.1.0.md
+          name: "v1.1.1 — 千斯仓储 · 桌面界面还原与 API 布局修复"
+          body_path: docs/RELEASE_v1.1.1.md
           files: |
             artifacts/SmartWMS-Windows-x64.exe
             artifacts/SmartWMS-macOS-arm64.dmg

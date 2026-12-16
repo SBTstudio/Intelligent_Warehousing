@@ -30,11 +30,7 @@ a = Analysis(
     excludes=[
         "pandas",
         "tkinter",
-        "PySide6.QtWebEngineCore",
-        "PySide6.QtWebEngineWidgets",
         "PySide6.QtWebEngineQuick",
-        "PySide6.QtQuick",
-        "PySide6.QtQml",
     ],
     noarchive=False,
 )
@@ -73,8 +69,8 @@ app = BUNDLE(
     info_plist={
         "CFBundleName": "SmartWMS",
         "CFBundleDisplayName": "智能仓储管理系统",
-        "CFBundleShortVersionString": "1.1.0",
-        "CFBundleVersion": "1.1.0",
+        "CFBundleShortVersionString": "1.1.1",
+        "CFBundleVersion": "1.1.1",
         "NSHighResolutionCapable": True,
         "NSHumanReadableCopyright": "Copyright © 2026 SBTstudio",
     },

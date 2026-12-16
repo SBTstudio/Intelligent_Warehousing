@@ -4,13 +4,9 @@ import math
 import re
 from datetime import datetime, timedelta, timezone
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPixmap
-from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QWidget
 
-from app.paths import resource_path
 from app.ui.theme import COLORS, QSS
-from app.version import APP_VERSION
 
 CITIES = {
     "上海": (31.23, 121.47),
@@ -29,8 +25,80 @@ CITIES = {
 DARK = COLORS.copy()
 LIGHT = dict(
     zip(
-        ["191919", "1F1F22", "26262A", "F2F2F2", "A6A6A6", "3C3C3C", "35373C", "14D0D0", "0FA8A8", "123A3C", "FFB700", "3A2F16", "FF5F4D", "3A2320", "7D8FFF", "232A52", "F5F5F0", "101110", "131416", "17181B", "1C1C1F", "242428", "2A2A2D", "B3B3B3", "E5E5E5", "CFCFCF", "2C2C2F", "7EE7E7", "6FE3B4", "FFD08A", "FF8A80", "8FB4F0", "12352E", "1E2A3C", "2A2D31"],
-        ["EAEAE4", "F8F8F4", "E2E4DE", "181B1A", "535855", "C1C4BD", "C9CBC6", "006B6A", "00605F", "CBEAE6", "975200", "FDEACC", "B03324", "FFE0DC", "354988", "DDE4FF", "1A1B1C", "FFFFFF", "FCFCF7", "F6F6F1", "EFEFEA", "E5E5DE", "DBDDD8", "545754", "343735", "474A48", "EDEDE7", "006666", "005944", "804300", "97271E", "234D81", "D7F2E8", "DCE8FA", "CBD0CB"],
+        [
+            "191919",
+            "1F1F22",
+            "26262A",
+            "F2F2F2",
+            "A6A6A6",
+            "3C3C3C",
+            "35373C",
+            "14D0D0",
+            "0FA8A8",
+            "123A3C",
+            "FFB700",
+            "3A2F16",
+            "FF5F4D",
+            "3A2320",
+            "7D8FFF",
+            "232A52",
+            "F5F5F0",
+            "101110",
+            "131416",
+            "17181B",
+            "1C1C1F",
+            "242428",
+            "2A2A2D",
+            "B3B3B3",
+            "E5E5E5",
+            "CFCFCF",
+            "2C2C2F",
+            "7EE7E7",
+            "6FE3B4",
+            "FFD08A",
+            "FF8A80",
+            "8FB4F0",
+            "12352E",
+            "1E2A3C",
+            "2A2D31",
+        ],
+        [
+            "EAEAE4",
+            "F8F8F4",
+            "E2E4DE",
+            "181B1A",
+            "535855",
+            "C1C4BD",
+            "C9CBC6",
+            "006B6A",
+            "00605F",
+            "CBEAE6",
+            "975200",
+            "FDEACC",
+            "B03324",
+            "FFE0DC",
+            "354988",
+            "DDE4FF",
+            "1A1B1C",
+            "FFFFFF",
+            "FCFCF7",
+            "F6F6F1",
+            "EFEFEA",
+            "E5E5DE",
+            "DBDDD8",
+            "545754",
+            "343735",
+            "474A48",
+            "EDEDE7",
+            "006666",
+            "005944",
+            "804300",
+            "97271E",
+            "234D81",
+            "D7F2E8",
+            "DCE8FA",
+            "CBD0CB",
+        ],
         strict=True,
     )
 )
@@ -74,62 +142,3 @@ def apply_mode(window, light):
         w.setProperty("appliedCss", value)
         w.setStyleSheet(value)
     window.update()
-
-
-class Landing(QWidget):
-    def __init__(self, window):
-        super().__init__()
-        self.images = [QPixmap(str(resource_path("assets", f"{name}.png"))) for name in ("night", "day")]
-        col = QVBoxLayout(self)
-        col.setContentsMargins(72, 0, 72, 28)
-        col.addStretch(2)
-        col.addWidget(QLabel("━━    01   /   W A R E H O U S E    T E R M I N A L"))
-        title = QLabel("千斯仓储")
-        title.setStyleSheet('font: bold 88px "Songti SC","SimSun";letter-spacing:6px;')
-        col.addWidget(title)
-        col.addWidget(QLabel("Q I A N S I      /      智 能 仓 储 管 理 系 统"))
-        col.addSpacing(48)
-        actions = QHBoxLayout()
-        bottom = QHBoxLayout()
-        bottom.addWidget(QLabel(f"QIANSI    /    v{APP_VERSION}"))
-        bottom.addStretch()
-        for layout, label, callback in [
-            (actions, "进入工作台      →", lambda: window.open_page(0)),
-            (actions, "快速收银", lambda: window.open_page(1)),
-            (bottom, "使用教程    ↗", window.home_page._show_guide),
-            (bottom, "检查更新    ↗", window.home_page.btn_update.click),
-            (bottom, "导入数据    →", lambda: window.open_page(2)),
-        ]:
-            b = QPushButton(label)
-            b.setMinimumSize(164, 50)
-            if layout is bottom:
-                b.setProperty("variant", "ghost")
-            b.clicked.connect(callback)
-            layout.addWidget(b)
-        actions.addStretch()
-        col.addLayout(actions)
-        col.addStretch(3)
-        col.addLayout(bottom)
-
-    def paintEvent(self, event):
-        p = QPainter(self)
-        bg = QColor(COLORS["bg"])
-        p.fillRect(self.rect(), bg)
-        area = self.rect().adjusted(0, 0, 0, -106)
-        pix = self.images[int(COLORS["bg"] != DARK["bg"])]
-        if not pix.isNull():
-            scaled = pix.size().scaled(area.size(), Qt.KeepAspectRatioByExpanding)
-            p.setRenderHint(QPainter.SmoothPixmapTransform)
-            p.save()
-            p.setClipRect(area)
-            p.translate(int((area.width() - scaled.width()) * 0.68), (area.height() - scaled.height()) // 2)
-            p.scale(scaled.width() / pix.width(), scaled.height() / pix.height())
-            p.drawPixmap(0, 0, pix)
-            p.restore()
-        g = QLinearGradient(0, 0, self.width() * 0.68, 0)
-        g.setColorAt(0, bg)
-        bg.setAlpha(226)
-        g.setColorAt(0.34, bg)
-        bg.setAlpha(0)
-        g.setColorAt(1, bg)
-        p.fillRect(area, g)

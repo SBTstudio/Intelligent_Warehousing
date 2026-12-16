@@ -12,16 +12,16 @@
 ![Ollama](https://img.shields.io/badge/Ollama-local%20LLM-111111)
 ![API](https://img.shields.io/badge/OpenAI-compatible-412991)
 ![DeepSeek](https://img.shields.io/badge/DeepSeek-Search%20%2F%20Fetch-4D6BFE)
-![Tests](https://img.shields.io/badge/tests-99%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-103%20passed-brightgreen)
 [![Actions](https://github.com/SBTstudio/Intelligent_Warehousing/actions/workflows/tests.yml/badge.svg)](https://github.com/SBTstudio/Intelligent_Warehousing/actions/workflows/tests.yml)
 [![Release](https://img.shields.io/github/v/release/SBTstudio/Intelligent_Warehousing)](https://github.com/SBTstudio/Intelligent_Warehousing/releases/latest)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
-[功能](#功能一览) · [截图](#界面预览) · [快速开始](#快速开始) · [算法](#核心算法) · [DeepSeek](#deepseek-联网搜索) · [文档](#文档) · [发布说明](docs/RELEASE_v1.1.0.md)
+[功能](#功能一览) · [截图](#界面预览) · [快速开始](#快速开始) · [算法](#核心算法) · [DeepSeek](#deepseek-联网搜索) · [文档](#文档) · [发布说明](docs/RELEASE_v1.1.1.md)
 
 </div>
 
-![千斯仓储](screenshots/110-home.png)
+![千斯仓储](screenshots/111-home.png)
 
 ---
 
@@ -29,7 +29,7 @@
 
 [查看最新发布说明](https://github.com/SBTstudio/Intelligent_Warehousing/releases/latest) · [版本记录](CHANGELOG.md)
 
-**v1.1.0** 新增独立启动页。点「快速收银」直接开单，点「进入工作台」查看经营数据。右上角可选深色、浅色或自动模式，自动模式按所选城市离线估算日出和日落。
+**v1.1.1** Windows 和 macOS 共用本地 Qt WebEngine 界面，保留原生编辑、导入和模型配置工具。点「快速收银」直接开单，点「进入工作台」查看经营数据。右上角可选深色、浅色或自动模式，自动模式按所选城市离线估算日出和日落。
 
 
 | 平台 | 安装包 | 说明 |
@@ -101,27 +101,37 @@ xattr -dr com.apple.quarantine /Applications/SmartWMS.app
 
 ## 界面预览
 
+### 营业总览 · 展示实际销售与补货预警
+
+![营业总览](screenshots/111-0.png)
+
 ### 浅色首页 · 日出日落自动切换
 
-![首页](screenshots/110-day.png)
+![首页](screenshots/111-day.png)
 
 ### 收银台：商品列表与浅色小票
 
-![收银台](screenshots/110-sale.png)
+![收银台](screenshots/111-sale.png)
 
 | 实时库存 | 数据导入 |
 |---|---|
-| ![实时库存](screenshots/110-stock.png) | ![数据导入](screenshots/23-import-qiansi.png) |
+| ![实时库存](screenshots/111-3.png) | ![数据导入](screenshots/111-2.png) |
 
 | 购物篮分析 | 库存与补货 |
 |---|---|
-| ![购物篮分析](screenshots/25-basket-qiansi.png) | ![库存与补货](screenshots/26-replenish-qiansi.png) |
+| ![购物篮分析](screenshots/111-4.png) | ![库存与补货](screenshots/111-5.png) |
 
 | 分析报告 | 参数配置 |
 |---|---|
-| ![分析报告](screenshots/27-report-qiansi.png) | ![参数配置](screenshots/28-settings-qiansi.png) |
+| ![分析报告](screenshots/111-6.png) | ![参数配置](screenshots/111-7.png) |
 
 ---
+
+### API 配置
+
+打开「参数配置 → 配置 API → 模型与 API」，在模型来源中选择第三方服务。保存按钮固定在下方，较长的表单可以滚动。默认仍使用本地 Ollama。
+
+![第三方服务配置](screenshots/111-api.png)
 
 ## 快速开始
 
@@ -306,7 +316,7 @@ Intelligent_Warehousing/
 │
 ├── data/sample/               102 SKU / 27,450 小票 / 83,794 明细
 ├── design/qiansi/             千斯仓储设计规范 / UI 复盘
-├── tests/                     99 个自动化测试
+├── tests/                     103 个自动化测试
 ├── docs/                      需求 / 概要 / 用户手册 / 测试报告 / 发布说明
 └── packaging/                 PyInstaller / macOS / Windows
 ```
@@ -317,12 +327,14 @@ Intelligent_Warehousing/
 
 ```bash
 pytest -q
-# 99 passed
+# 103 passed
 ```
 
 | 文件 | 用例 | 覆盖 |
 |---|---:|---|
 | `test_algorithms.py` | 24 | Apriori、方向性、三件套、利润、补货、ABC/XYZ |
+| `test_settings_layout.py` | 2 | 小窗口 API 表单布局与模式切换 |
+| `test_overview.py` | 2 | 空账本、订单与销售趋势 |
 | `test_forecast.py` | 4 | 周期、间歇需求、短序列、零销量补齐 |
 | `test_data_layer.py` | 9 | 建表、读写、幂等、配置、清空 |
 | `test_ingest.py` | 12 | 编码、列名、脏数据、只读、中文模板 |
@@ -347,6 +359,7 @@ pytest -q
 | [千斯仓储设计规范](design/qiansi/SPEC_QIANSI.md) | 配色、字体、组件、Qt 落地 |
 | [UI 复盘](design/qiansi/REVIEW.md) | 当前界面 vs 设计目标、改进清单 |
 | [深色配色记录](design/qiansi/DARK_PALETTE.md) | 官网取色与深色映射 |
+| [发布说明 v1.1.1](docs/RELEASE_v1.1.1.md) | 跨平台界面与 API 布局修复 |
 | [发布说明 v1.1.0](docs/RELEASE_v1.1.0.md) | 昼夜主题与多模型补货 |
 | [发布说明 v1.0.7](docs/RELEASE_v1.0.7.md) | 千斯仓储品牌 + 深度分析 + DeepSeek |
 | [CHANGELOG](CHANGELOG.md) | 版本历史 |

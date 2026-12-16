@@ -224,6 +224,13 @@ class CashierPage(WorkPage):
             self.tbl_products.setCellWidget(index, 4, container)
         self._update_selected_button()
 
+    def ticket_lines(self):
+        return [dict(line) for line in self._cart]
+
+    def replace_ticket(self,lines):
+        self._cart = [dict(line) for line in lines]
+        self._render_cart()
+
     def _render_cart(self) -> None:
         for r in range(self.tbl_cart.rowCount()):
             old = self.tbl_cart.cellWidget(r, 5)
