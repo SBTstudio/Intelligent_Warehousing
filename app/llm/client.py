@@ -141,8 +141,19 @@ class LLMClient:
     def _api_base(self) -> str:
         return (self.config.api_base_url or "").strip().rstrip("/")
 
-    def _api_model(self) -> str:
-        return (self.config.api_model or "").strip()
+    @property
+    def official_deepseek(self) -> bool:
+        return self._api_base().lower() in {
+            "https://api.deepseek.com" + path
+            for path in ("", "/v1", "/chat/completions", "/v1/chat/completions")
+        }
+
+    @property
+    def effective_model(self) -> str:
+        model = (self.config.api_model or "").strip()
+        if self.official_deepseek and model == "deepseek-chat":
+            return "deepseek-flash"
+        return model
 
     def _api_timeout(self) -> int:
         try:
@@ -210,7 +221,7 @@ class LLMClient:
         }
 
     def _remote_available(self) -> bool:
-        if not self._api_base() or not self._api_model():
+        if not self._api_base() or not self.effective_model:
             self.last_error = "config"
             return False
         if not self._api_key():
@@ -220,13 +231,14 @@ class LLMClient:
             resp = requests.get(
                 self._remote_models_url(),
                 headers=self._auth_headers(),
-                timeout=min(HEALTH_TIMEOUT, self._api_timeout()),
+                timeout=min(10, self._api_timeout()),
             )
         except requests.RequestException:
             self.last_error = "connection"
             return False
 
         if resp.status_code == 200:
+            self.last_error = None
             return True
         if resp.status_code in (401, 403):
             self.last_error = "auth"
@@ -246,7 +258,7 @@ class LLMClient:
             resp = requests.get(
                 self._remote_models_url(),
                 headers=self._auth_headers(),
-                timeout=min(HEALTH_TIMEOUT, self._api_timeout()),
+                timeout=min(10, self._api_timeout()),
             )
             if resp.status_code != 200:
                 return []
@@ -301,6 +313,9 @@ class LLMClient:
                     if resp.status_code in (401, 403):
                         self.last_error = "auth"
                         raise LLMUnavailable("第三方 API 鉴权失败（401/403），请检查 API Key")
+                    if resp.status_code == 402:
+                        self.last_error = "http_402"
+                        raise LLMUnavailable("第三方 API 余额不足（402）")
                     if resp.status_code == 429:
                         self.last_error = "rate_limit"
                         raise LLMUnavailable("第三方 API 触发限流（429），请稍后重试")
@@ -415,18 +430,24 @@ class LLMClient:
         json_mode: bool = False,
         max_tokens: int = 800,
     ) -> str:
+        self.last_error = None
         messages = [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ]
         if self.is_remote:
             payload = {
-                "model": self._api_model(),
+                "model": self.effective_model,
                 "messages": messages,
                 "temperature": self.config.temperature,
                 "stream": False,
                 "max_tokens": max_tokens,
             }
+            if self.official_deepseek and self.effective_model in {"deepseek-flash", "deepseek-v4-flash"}:
+                payload["thinking"] = {"type": "disabled"}
+                if json_mode:
+                    payload["max_tokens"] = 2048
+                    messages[-1]["content"] += "\n若要求 JSON 数组，请返回以 items 为键、数组为值的 JSON 对象。"
             if json_mode:
                 payload["response_format"] = {"type": "json_object"}
             return self._post_openai(payload, json_mode=json_mode)
@@ -475,7 +496,7 @@ class LLMClient:
                 )
             except LLMUnavailable as exc:
                 # 网络 / 超时 / 鉴权 / 限流类错误重试没有意义，直接抛给上层
-                if self.last_error in {
+                if (self.last_error or "").startswith("http_") or self.last_error in {
                     "connection",
                     "timeout",
                     "auth",
@@ -542,7 +563,7 @@ class LLMClient:
         )
 
     def _remote_degrade_reason(self) -> str:
-        if not self._api_base() or not self._api_model():
+        if not self._api_base() or not self.effective_model:
             return (
                 "第三方 API 配置不完整（Base URL / 模型名），已切换为基础统计模式。"
                 "请到「参数配置」页填写接口地址和模型名。"
@@ -557,7 +578,11 @@ class LLMClient:
                 "第三方 API 鉴权失败（401/403），已切换为基础统计模式。"
                 "请检查 API Key 是否有效、是否有该模型权限。"
             )
-        if self.last_error == "rate_limit":
+        if self.last_error == "http_402":
+            return "第三方 API 余额不足（402），请检查账户余额。"
+        if self.last_error in ("http_400", "http_422"):
+            return "第三方 API 拒绝请求，请检查模型名称、参数与输出格式。"
+        if self.last_error in ("http_429", "rate_limit"):
             return (
                 "第三方 API 触发限流（429），已切换为基础统计模式。"
                 "请稍后重试，或检查账户余额 / 配额。"
@@ -582,6 +607,12 @@ class LLMClient:
                 "第三方 API 连续返回不合法 JSON，已切换为基础统计模式。"
                 "可以更换支持 JSON 输出的模型，或检查接口兼容性。"
             )
+        if self.last_error == "empty":
+            return "第三方 API 返回空内容，请检查模型思考模式和输出长度限制。"
+        if self.last_error == "bad_response":
+            return "第三方 API 返回格式异常，请检查接口是否兼容 OpenAI。"
+        if (self.last_error or "").startswith("http_"):
+            return f"第三方 API 返回 HTTP {self.last_error[5:]}，请稍后重试。"
         if self.last_error == "models_unsupported":
             return (
                 "第三方 API 已配置，但该服务不提供 /models 探测接口；"

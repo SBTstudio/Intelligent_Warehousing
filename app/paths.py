@@ -58,12 +58,21 @@ def user_data_dir() -> Path:
     return path
 
 
+def _demo() -> str:
+    name = os.environ.get("QIANSI_DEMO", "")
+    if name not in ("", "steady", "weekend", "sparse"):
+        raise ValueError("未知演示场景")
+    return name
+
+
 def db_path() -> Path:
+    if name := _demo():
+        return user_data_dir() / "demo_books" / name / "app.db"
     return user_data_dir() / "app.db"
 
 
 def sample_dir() -> Path:
-    return resource_path("data", "sample")
+    return resource_path("data", "sample", _demo())
 
 
 def mpl_cache_dir() -> Path:

@@ -266,24 +266,27 @@ def find_frequent_itemsets(
 
     k = 2
     while current and k <= max_len:
-        candidates = _candidate_pairs(sorted(current, key=lambda s: sorted(s)))
-        if not candidates:
-            break
-        candidate_tuples = {tuple(sorted(item)): item for item in candidates}
+        # 二项集直接统计同单组合，避免生成全店商品的笛卡尔积。
+        candidates = None
+        if k > 2:
+            candidates = _candidate_pairs(list(current))
+            if not candidates:
+                break
+        eligible = set().union(*current)
         counts_k: Counter[tuple[str, ...]] = Counter()
         for basket in baskets:
             if len(basket) < k:
                 continue
-            ordered = sorted(basket)
+            ordered = sorted(basket & eligible)
             for combo in combinations(ordered, k):
-                if combo in candidate_tuples:
+                if candidates is None or frozenset(combo) in candidates:
                     counts_k[combo] += 1
 
         next_level: set[frozenset[str]] = set()
         for combo, count in counts_k.items():
             support = count / total
             if support >= threshold and count >= min_count:
-                itemset = candidate_tuples[combo]
+                itemset = frozenset(combo)
                 frequent[itemset] = support
                 next_level.add(itemset)
         current = next_level
@@ -378,9 +381,12 @@ def mine_rules(
 
     total = len(baskets)
     profile_list = profiles if profiles is not None and len(profiles) == total else None
+    profiles_by_sku: dict[str, list[BasketProfile]] = defaultdict(list)
     profit_totals: dict[str, float] = {}
     if profile_list is not None:
         for profile in profile_list:
+            for sku in profile.items:
+                profiles_by_sku[sku].append(profile)
             for sku, profit in profile.profits.items():
                 profit_totals[sku] = profit_totals.get(sku, 0.0) + profit
 
@@ -427,8 +433,10 @@ def mine_rules(
                     expected_profit = (n_a / total) * sum(
                         profit_totals.get(sku, 0.0) for sku in consequent
                     )
-                    for profile in profile_list:
-                        if antecedent <= set(profile.items):
+                    # 从前件中最少见的商品开始，保留原始小票的累加顺序。
+                    matches = min((profiles_by_sku[sku] for sku in antecedent), key=len)
+                    for profile in matches:
+                        if len(antecedent) == 1 or antecedent <= profile.items.keys():
                             profit_actual += sum(
                                 profile.profits.get(sku, 0.0) for sku in consequent
                             )

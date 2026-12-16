@@ -387,6 +387,7 @@ class ReportPage(WorkPage):
                 min_confidence=0.3,
                 only_positive=True,
             )
+            client.last_error = None
             if report_type == "weekly":
                 payload, used = tasks.generate_report(
                     suggestions,
@@ -403,7 +404,8 @@ class ReportPage(WorkPage):
                 payload, used = tasks.recommend_seasonal(records, month, categories)
             else:
                 payload, used = tasks.map_trend_to_sku(trend_text, categories)
-            return report_type, payload, used, len(records), len(profiles)
+            reason = client.degrade_reason() if client.is_remote and not used and client.last_error else ""
+            return report_type, payload, used, len(records), len(profiles), reason
 
         self._worker = FunctionWorker(job)
         self._worker.succeeded.connect(self._render)
@@ -419,7 +421,7 @@ class ReportPage(WorkPage):
 
     # ==========================================================
     def _render(self, payload) -> None:
-        report_type, result, used, sample_size, sku_count = payload
+        report_type, result, used, sample_size, sku_count, reason = payload
         self.btn_gen.setEnabled(True)
         self.btn_gen.setText("生成报告")
 
@@ -477,8 +479,7 @@ class ReportPage(WorkPage):
         else:
             style_pill(self.status, "生成完成 · 基础统计模式", "amber")
             self.banner.setText(
-                f"{provider_name}当前不可用，报告已由算法结果 + 模板自动兜底生成；"
-                "库存、补货、分类等计算不受影响。"
+                reason or "本次未获得可用的模型解读，已使用基础统计。库存和补货计算不受影响。"
             )
             self.banner.setVisible(True)
         self.status.setVisible(True)

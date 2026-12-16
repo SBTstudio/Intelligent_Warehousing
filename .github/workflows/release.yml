@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v1.0.8)"
+        description: "Release tag (e.g. v1.1.0)"
         required: true
-        default: "v1.0.8"
+        default: "v1.1.0"
 
 permissions:
   contents: write
@@ -109,8 +109,8 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.tag || github.ref_name }}
-          name: "v1.0.8 — 千斯仓储界面重做"
-          body_path: docs/RELEASE_v1.0.8.md
+          name: "v1.1.0 — 千斯仓储 · 昼夜主题与多模型补货"
+          body_path: docs/RELEASE_v1.1.0.md
           files: |
             artifacts/SmartWMS-Windows-x64.exe
             artifacts/SmartWMS-macOS-arm64.dmg

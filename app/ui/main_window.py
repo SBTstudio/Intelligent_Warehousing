@@ -4,15 +4,17 @@ from __future__ import annotations
 
 import contextlib
 
-from PySide6.QtCore import QSize, Qt, QTimer
+from PySide6.QtCore import QEasingCurve, QPoint, QPropertyAnimation, QSize, Qt, QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
+    QComboBox,
     QFrame,
     QHBoxLayout,
     QLabel,
     QListWidget,
     QListWidgetItem,
     QMainWindow,
+    QPushButton,
     QStackedWidget,
     QStatusBar,
     QVBoxLayout,
@@ -24,6 +26,7 @@ from app.db import schema
 from app.llm import tasks
 from app.llm.client import get_client
 from app.paths import resource_path
+from app.ui.appearance import CITIES, Landing, apply_mode, daylight
 from app.ui.page_basket import BasketPage
 from app.ui.page_cashier import CashierPage
 from app.ui.page_home import HomePage
@@ -39,7 +42,7 @@ from app.version import APP_VERSION
 
 VERSION = APP_VERSION
 NAV_LABELS = [
-    "首页",
+    "营业总览",
     "收银台",
     "数据导入",
     "实时库存",
@@ -63,7 +66,7 @@ class MainWindow(QMainWindow):
 
         central = PaperRoot()
         central.setObjectName("Root")
-        self.setCentralWidget(central)
+        self.workspace = central
 
         layout = QHBoxLayout(central)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -106,18 +109,76 @@ class MainWindow(QMainWindow):
         self.cashier_page.sale_completed.connect(self._on_sale_completed)
         self.settings_page.config_changed.connect(self._on_config_changed)
 
+        shell = QWidget()
+        self.setCentralWidget(shell)
+        root = QVBoxLayout(shell)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+        bar = QHBoxLayout()
+        bar.setContentsMargins(20, 8, 20, 8)
+        home = QPushButton("千斯仓储    /    首页")
+        home.setProperty("variant", "ghost")
+        home.clicked.connect(self.open_home)
+        bar.addWidget(home)
+        bar.addStretch()
+        cfg = schema.get_config()
+        self.mode = QComboBox()
+        self.mode.addItems(["深色", "浅色", "自动"])
+        self.mode.setCurrentText(cfg.get("appearance", "深色"))
+        self.city = QComboBox()
+        self.city.addItems(list(CITIES))
+        self.city.setCurrentText(cfg.get("sun_city", "上海"))
+        bar.addWidget(QLabel("外观"))
+        bar.addWidget(self.mode)
+        bar.addWidget(self.city)
+        root.addLayout(bar)
+        self.views = QStackedWidget()
+        self.views.addWidget(Landing(self))
+        self.views.addWidget(central)
+        root.addWidget(self.views, 1)
+        self.statusBar().hide()
+        self.light = None
+        self.set_mode()
+        self.mode.currentTextChanged.connect(self.save_mode)
+        self.city.currentTextChanged.connect(self.save_mode)
+        self.clock = QTimer(self)
+        self.clock.timeout.connect(self.set_mode)
+        self.clock.start(30000)
+
         self._model_worker: FunctionWorker | None = None
         QTimer.singleShot(150, self._refresh_db_label)
         QTimer.singleShot(600, self._check_model)
 
     # ==========================================================
+    def save_mode(self):
+        schema.set_configs({"appearance": self.mode.currentText(), "sun_city": self.city.currentText()})
+        self.set_mode()
+
+    def set_mode(self):
+        mode = self.mode.currentText()
+        self.city.setVisible(mode == "自动")
+        light = mode == "浅色" or (mode == "自动" and daylight(self.city.currentText()))
+        if self.light != light:
+            self.light = light
+            apply_mode(self, light)
+
+    def open_home(self):
+        self.views.setCurrentIndex(0)
+        self.statusBar().hide()
+
+    def open_page(self, index):
+        self.views.setCurrentIndex(1)
+        self.statusBar().show()
+        if self.nav.currentRow() == index:
+            self._change_page(index)
+        else:
+            self.nav.setCurrentRow(index)
+
     def _build_sidebar(self) -> QWidget:
         sidebar = QWidget()
         sidebar.setObjectName("Sidebar")
         sidebar.setFixedWidth(212)
-        sidebar.setStyleSheet(
-            f"QWidget#Sidebar {{ background: {COLORS['bg']}; border: none; }}"
-        )
+        sidebar.setStyleSheet(f"QWidget#Sidebar {{ background: {COLORS['bg']}; border: none; }}")
         outer = QHBoxLayout(sidebar)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
@@ -171,8 +232,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(brand)
         subtitle = QLabel("仓储管理终端")
         subtitle.setStyleSheet(
-            "color: #A6A6A6; font-size: 9px; padding-left: 19px;"
-            "letter-spacing: 2px; background: transparent;"
+            "color: #A6A6A6; font-size: 9px; padding-left: 19px;letter-spacing: 2px; background: transparent;"
         )
         layout.addWidget(subtitle)
         layout.addSpacing(16)
@@ -181,8 +241,14 @@ class MainWindow(QMainWindow):
         self.nav.setFocusPolicy(Qt.NoFocus)
         self.nav.setSpacing(0)
         english = [
-            "COMMAND", "CASHIER", "INGEST", "INVENTORY",
-            "BASKET", "SUPPLY", "REPORT", "CONFIG",
+            "COMMAND",
+            "CASHIER",
+            "INGEST",
+            "INVENTORY",
+            "BASKET",
+            "SUPPLY",
+            "REPORT",
+            "CONFIG",
         ]
         for index, label in enumerate(NAV_LABELS, start=1):
             item = QListWidgetItem()
@@ -197,22 +263,14 @@ class MainWindow(QMainWindow):
             row_layout.setSpacing(9)
             num = QLabel(f"{index:02d}")
             num.setFixedWidth(20)
-            num.setStyleSheet(
-                "color: #14D0D0; font-family: Menlo, monospace; font-size: 8px;"
-                "background: transparent;"
-            )
+            num.setStyleSheet("color: #14D0D0; font-family: Menlo, monospace; font-size: 8px;background: transparent;")
             text_col = QVBoxLayout()
             text_col.setContentsMargins(0, 0, 0, 0)
             text_col.setSpacing(0)
             cn = QLabel(label)
-            cn.setStyleSheet(
-                "color: #F2F2F2; font-size: 12px; background: transparent;"
-            )
+            cn.setStyleSheet("color: #F2F2F2; font-size: 12px; background: transparent;")
             en = QLabel(english[index - 1])
-            en.setStyleSheet(
-                "color: #8A8D88; font-family: Menlo, monospace; font-size: 7px;"
-                "background: transparent;"
-            )
+            en.setStyleSheet("color: #8A8D88; font-family: Menlo, monospace; font-size: 7px;background: transparent;")
             text_col.addWidget(cn)
             text_col.addWidget(en)
             row_layout.addWidget(num, 0, Qt.AlignTop)
@@ -238,15 +296,15 @@ class MainWindow(QMainWindow):
         bar = QStatusBar()
         self.setStatusBar(bar)
         self.status_label = QLabel("就绪")
-        self.status_label.setStyleSheet("padding-left: 8px; color: #4A4C48;")
+        self.status_label.setStyleSheet("padding-left: 8px; color: #A6A6A6;")
         bar.addWidget(self.status_label, 1)
 
         self.db_label = QLabel("数据库：未初始化")
-        self.db_label.setStyleSheet("color: #4A4C48; padding-right: 14px;")
+        self.db_label.setStyleSheet("color: #A6A6A6; padding-right: 14px;")
         bar.addPermanentWidget(self.db_label)
 
         self.model_label = QLabel("模型：检测中…")
-        self.model_label.setStyleSheet("color: #4A4C48; padding-right: 10px;")
+        self.model_label.setStyleSheet("color: #A6A6A6; padding-right: 10px;")
         bar.addPermanentWidget(self.model_label)
 
     # ==========================================================
@@ -275,6 +333,13 @@ class MainWindow(QMainWindow):
             return
         self.stack.setCurrentIndex(index)
         page = self.pages[index]
+        if hasattr(self, "views"):
+            self.slide = QPropertyAnimation(page, b"pos")
+            self.slide.setStartValue(QPoint(36, 0))
+            self.slide.setEndValue(QPoint(0, 0))
+            self.slide.setEasingCurve(QEasingCurve.OutCubic)
+            self.slide.setDuration(280)
+            self.slide.start()
         on_show = getattr(page, "on_show", None)
         if callable(on_show):
             on_show()
@@ -301,10 +366,7 @@ class MainWindow(QMainWindow):
                 f"数据库 {stats['size_mb']} MB · 明细 {stats['transaction_items']:,} 行"
                 f" · 库存流水 {stats.get('inventory_events', 0):,} 条"
             )
-            self.db_label.setToolTip(
-                f"{schema.DB_PATH}\n跨度 {stats['span_days']} 天，"
-                f"商品 {stats['products']} 个"
-            )
+            self.db_label.setToolTip(f"{schema.DB_PATH}\n跨度 {stats['span_days']} 天，商品 {stats['products']} 个")
         except Exception:
             self.db_label.setText("数据库：读取失败")
 
@@ -317,9 +379,7 @@ class MainWindow(QMainWindow):
 
         self._model_worker = FunctionWorker(job)
         self._model_worker.succeeded.connect(self._apply_model_status)
-        self._model_worker.failed.connect(
-            lambda message: self.model_label.setText(f"模型：检测失败（{message}）")
-        )
+        self._model_worker.failed.connect(lambda message: self.model_label.setText(f"模型：检测失败（{message}）"))
         self._model_worker.start()
 
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt 接口
@@ -336,13 +396,9 @@ class MainWindow(QMainWindow):
         prefix = "第三方 API" if client.is_remote else "本地模型"
         if available:
             self.model_label.setText(f"{prefix}：在线")
-            self.model_label.setStyleSheet(
-                f"color: {COLORS['green']}; padding-right: 10px; font-weight: 600;"
-            )
+            self.model_label.setStyleSheet(f"color: {COLORS['green']}; padding-right: 10px; font-weight: 600;")
             self.model_label.setToolTip(message)
         else:
             self.model_label.setText(f"{prefix}：不可用 · 统计模式")
-            self.model_label.setStyleSheet(
-                f"color: {COLORS['amber']}; padding-right: 10px; font-weight: 600;"
-            )
+            self.model_label.setStyleSheet(f"color: {COLORS['amber']}; padding-right: 10px; font-weight: 600;")
             self.model_label.setToolTip(message)

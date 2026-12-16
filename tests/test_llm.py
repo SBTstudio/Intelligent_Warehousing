@@ -262,3 +262,49 @@ def test_env_api_key_overrides_config(monkeypatch):
     monkeypatch.setenv("SMARTWMS_API_KEY", "sk-env")
     client = _remote_client(api_key="sk-config")
     assert client._api_key() == "sk-env"
+
+
+def test_deepseek_legacy_model_and_json(monkeypatch):
+    calls = []
+
+    def post(url, **kwargs):
+        calls.append(kwargs["json"])
+        return _FakeResponse(200, {"choices": [{"message": {"content": '{"items":[]}'}}]})
+
+    monkeypatch.setattr(llm_client.requests, "post", post)
+    client = _remote_client(api_base_url="https://api.deepseek.com/v1", api_model="deepseek-chat")
+    assert client.chat_json("system", "user") == {"items": []}
+    assert calls[0]["model"] == "deepseek-flash"
+    assert calls[0]["thinking"] == {"type": "disabled"}
+    assert calls[0]["max_tokens"] >= 2000
+    assert client.config.api_model == "deepseek-chat"
+    other = _remote_client(api_model="deepseek-chat")
+    other.chat("system", "user")
+    assert calls[1]["model"] == "deepseek-chat"
+    assert "thinking" not in calls[1]
+
+
+def test_deepseek_balance_no_retry(monkeypatch):
+    calls = []
+
+    def post(url, **kwargs):
+        calls.append(url)
+        return _FakeResponse(402, {})
+
+    monkeypatch.setattr(llm_client.requests, "post", post)
+    client = _remote_client()
+    with pytest.raises(llm_client.LLMUnavailable):
+        client.chat_json("system", "user")
+    assert "余额不足" in client.degrade_reason()
+    assert len(calls) == 1
+
+
+def test_legacy_deepseek_health_uses_effective_model(monkeypatch):
+    from app.llm import tasks
+
+    client = _remote_client(api_base_url="https://api.deepseek.com/v1", api_model="deepseek-chat")
+    monkeypatch.setattr(tasks, "get_client", lambda: client)
+    response = _FakeResponse(200, {"data": [{"id": "deepseek-flash"}, {"id": "deepseek-v4-pro"}]})
+    monkeypatch.setattr(llm_client.requests, "get", lambda *a, **kw: response)
+    ok, message = tasks.health_check()
+    assert ok and "deepseek-flash" in message

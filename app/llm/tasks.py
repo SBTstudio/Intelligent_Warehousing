@@ -400,7 +400,7 @@ def health_check() -> tuple[bool, str]:
         return False, client.degrade_reason()
 
     if client.is_remote:
-        model = client.config.api_model
+        model = client.effective_model
         models = client.list_models()
         if models and model not in models:
             installed = "、".join(models[:8])

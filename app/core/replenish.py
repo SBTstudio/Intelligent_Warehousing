@@ -5,19 +5,9 @@
 ------------------------------------------------------------
 公式
 ------------------------------------------------------------
-    日均销量 d̄    ：对历史日销量做指数平滑或 Holt 线性趋势
-                    简单移动平均版本：d̄ = 最近 N 天销量之和 / N
-                    指数平滑版本：    d̄_t = α·x_t + (1-α)·d̄_{t-1}   （α 取 0.3 左右）
-
-    需求波动 σ_d ：同一时间窗口内日销量的标准差
-
-    安全库存 SS  = z × σ_d × √LT
-        z 由服务水平决定：服务水平 95% → z = 1.65
-                        服务水平 99% → z = 2.33
-        LT 是供应商到货提前期（天）
-
-    补货点 ROP   = d̄ × LT + SS
-        库存降到 ROP 以下就该下单了
+    日均销量为提前期加补货周期内的预测日均值。
+    安全库存取提前期回测误差与历史波动估计的均方根乘以 z。
+    回测不足时沿用历史波动估计。补货点为提前期预测需求加安全库存。
 
     剩余可售天数 = (现有库存 − SS) / d̄
 
@@ -38,6 +28,9 @@ import math
 import statistics
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+
+from .forecast import exponential_smoothing as exponential_smoothing
+from .forecast import forecast
 
 # 服务水平 → 安全库存系数 z（保留常见档位，缺失档位用正态分位精确计算）
 SERVICE_LEVEL_Z = {
@@ -72,6 +65,8 @@ class ReplenishSuggestion:
     sample_days: int = 0  # 参与计算的有效销售天数
     note: str = ""  # 数据不足等提示
     overdue: bool = False  # 计算出的补货日已经早于今天
+    forecast_model: str = "ses"
+    lead_rmse: float | None = None
 
 
 def z_for(service_level: float) -> float:
@@ -166,23 +161,6 @@ def moving_average(values: list[float], window: int = 7) -> float | None:
     return sum(clean) / len(clean)
 
 
-def exponential_smoothing(values: list[float], alpha: float = 0.3) -> float:
-    """指数平滑，比简单平均更能反映近期趋势。
-
-    d̄_t = alpha * x_t + (1 - alpha) * d̄_{t-1}
-
-    第一个点直接作为初值；空列表返回 0.0。alpha 会被夹到 (0, 1]，
-    避免误传 0 或大于 1 时把结果算成常数 / 发散。
-    """
-    if not values:
-        return 0.0
-    alpha = min(1.0, max(1e-6, float(alpha)))
-    smoothed = float(values[0])
-    for value in values[1:]:
-        smoothed = alpha * float(value) + (1.0 - alpha) * smoothed
-    return smoothed
-
-
 def build_suggestion(
     sku_id: str,
     sku_name: str,
@@ -195,34 +173,23 @@ def build_suggestion(
 ) -> ReplenishSuggestion:
     """核心函数：给定一个 SKU 的库存和日销量序列，算出完整补货建议。
 
-    计算顺序：
-        d̄  = exponential_smoothing(values)
-        σ_d = 总体标准差(values)
-        z   = z_for(service_level)
-        SS  = z * σ_d * sqrt(lead_time_days)
-        ROP = d̄ * lead_time_days + SS
-        剩余可售天数 = (stock_qty - SS) / d̄
-        建议补货日 = today + 剩余可售天数 - lead_time_days
-        urgent = stock_qty <= ROP
-
     特殊情况：d̄ = 0 说明商品压根没卖动，不做补货建议（转滞销处理），
     避免除零；此时 urgent=False、建议日期为空。
     """
     today = today or date.today()
     lead_time = max(0, int(lead_time_days))
     stock = max(0.0, float(stock_qty))
-    clean = [float(v) for v in values if v is not None]
-
-    if clean:
-        daily = exponential_smoothing(clean)
-        # 用总体标准差：描述"这个 SKU 过去这些天的波动"本身，而不是抽样推断
-        sigma = statistics.pstdev(clean) if len(clean) > 1 else 0.0
-    else:
-        daily, sigma = 0.0, 0.0
-
-    z = z_for(service_level)
-    safety_stock = z * sigma * math.sqrt(lead_time)
-    reorder_point = daily * lead_time + safety_stock
+    clean = [max(0.0, float(v)) for v in values if v is not None]
+    cycle = lead_time + max(1, int(replenish_days))
+    result = forecast(clean, lead_time, cycle)
+    daily = result.daily
+    sigma = statistics.pstdev(clean) if len(clean) > 1 else 0.0
+    risk = sigma * math.sqrt(lead_time)
+    if lead_time and result.lead_rmse is not None:
+        # 回测窗口可能重叠，保留历史波动作为保守的基准。
+        risk = math.hypot(risk, result.lead_rmse) / math.sqrt(2)
+    safety_stock = max(0.0, z_for(service_level)) * risk
+    reorder_point = result.lead_demand + safety_stock
 
     note = ""
     if len(clean) < MIN_SAMPLE_DAYS:
@@ -242,19 +209,18 @@ def build_suggestion(
             suggest_qty=0.0,
             urgent=False,
             sample_days=len(clean),
+            forecast_model=result.model,
+            lead_rmse=result.lead_rmse,
             note=note or "近期无销售，按滞销商品处理",
         )
 
     days_left = (stock - safety_stock) / daily
-    raw_suggest_date = today + timedelta(days=days_left - lead_time)
-    # 补货日以"打开软件的今天"为基准：已经算到过去的日期不再显示历史日期，
-    # 统一落到今天，表示"现在就该补"。
-    overdue = raw_suggest_date < today
-    suggest_date = max(today, raw_suggest_date)
+    overdue = stock < reorder_point
+    wait = max(0, (stock - reorder_point) / daily)
+    suggest_date = today + timedelta(days=min(int(wait), (date.max - today).days))
     if overdue:
-        note = (note + "；" if note else "") + "库存已低于安全库存，建议立即补货"
-    # 建议量 = 覆盖一个「到货提前期 + 补货周期」的需求 + 安全库存 - 现有库存
-    target_stock = daily * (lead_time + max(1, int(replenish_days))) + safety_stock
+        note = (note + "；" if note else "") + "库存已低于补货点，建议立即补货"
+    target_stock = result.cycle_demand + safety_stock
     suggest_qty = max(0.0, target_stock - stock)
 
     return ReplenishSuggestion(
@@ -270,6 +236,8 @@ def build_suggestion(
         suggest_qty=float(math.ceil(suggest_qty)),
         urgent=stock <= reorder_point,
         sample_days=len(clean),
+        forecast_model=result.model,
+        lead_rmse=result.lead_rmse,
         note=note,
         overdue=overdue,
     )
@@ -316,10 +284,15 @@ def build_all_suggestions(
             names[sku] = str(row["sku_name"])
 
     all_skus = sorted(set(stock_map) | set(grouped))
+    # 统一到本批数据最后一个营业日，避免低频商品的历史恰好截止在成交日。
+    series_map = {sku: daily_series(rows, sku) for sku, rows in grouped.items()}
+    end = max((series[-1][0] for series in series_map.values() if series), default=None)
     suggestions: list[ReplenishSuggestion] = []
     for sku in all_skus:
-        series = daily_series(grouped.get(sku, []), sku)
+        series = series_map.get(sku, [])
         values = [qty for _, qty in series]
+        if series and end:
+            values.extend([0.0] * (end - series[-1][0]).days)
         suggestions.append(
             build_suggestion(
                 sku_id=sku,

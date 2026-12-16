@@ -12,27 +12,32 @@
 ![Ollama](https://img.shields.io/badge/Ollama-local%20LLM-111111)
 ![API](https://img.shields.io/badge/OpenAI-compatible-412991)
 ![DeepSeek](https://img.shields.io/badge/DeepSeek-Search%20%2F%20Fetch-4D6BFE)
-![Tests](https://img.shields.io/badge/tests-90%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-99%20passed-brightgreen)
 [![Actions](https://github.com/SBTstudio/Intelligent_Warehousing/actions/workflows/tests.yml/badge.svg)](https://github.com/SBTstudio/Intelligent_Warehousing/actions/workflows/tests.yml)
 [![Release](https://img.shields.io/github/v/release/SBTstudio/Intelligent_Warehousing)](https://github.com/SBTstudio/Intelligent_Warehousing/releases/latest)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
-[功能](#功能一览) · [截图](#界面预览) · [快速开始](#快速开始) · [算法](#核心算法) · [DeepSeek](#deepseek-联网搜索) · [文档](#文档) · [发布说明](docs/RELEASE_v1.0.8.md)
+[功能](#功能一览) · [截图](#界面预览) · [快速开始](#快速开始) · [算法](#核心算法) · [DeepSeek](#deepseek-联网搜索) · [文档](#文档) · [发布说明](docs/RELEASE_v1.1.0.md)
 
 </div>
 
-![千斯仓储](preview-qiansi.png)
+![千斯仓储](screenshots/110-home.png)
 
 ---
 
 ## 直接下载
+
+[查看最新发布说明](https://github.com/SBTstudio/Intelligent_Warehousing/releases/latest) · [版本记录](CHANGELOG.md)
+
+**v1.1.0** 新增独立启动页。点「快速收银」直接开单，点「进入工作台」查看经营数据。右上角可选深色、浅色或自动模式，自动模式按所选城市离线估算日出和日落。
+
 
 | 平台 | 安装包 | 说明 |
 |---|---|---|
 | **Windows 10/11 x64** | [SmartWMS-Windows-x64.exe](https://github.com/SBTstudio/Intelligent_Warehousing/releases/latest/download/SmartWMS-Windows-x64.exe) | 免安装单文件 |
 | **macOS Apple Silicon** | [SmartWMS-macOS-arm64.dmg](https://github.com/SBTstudio/Intelligent_Warehousing/releases/latest/download/SmartWMS-macOS-arm64.dmg) | 打开后拖进 Applications |
 
-安装包内置演示数据，首次打开点「一键载入示例数据」即可。
+安装包内置演示数据，首次打开进入「导入数据」，点「一键载入示例数据」即可。
 
 > 安装包文件名仍保留 `SmartWMS`，应用内显示名为 **千斯仓储 / QIANSI**；
 > 数据目录也继续使用 `SmartWMS`，升级不会丢失原有数据库。
@@ -76,11 +81,11 @@ xattr -dr com.apple.quarantine /Applications/SmartWMS.app
 | 模块 | 能力 |
 |---|---|
 | **首页** | 今日营业、开放式数据条、墨黑 TODAY FLOW、运营备忘、检查更新 |
-| **收银台** | 多商品购物车、同 SKU 合并、整单结账、深色小票面板 |
+| **收银台** | 多商品购物车、同 SKU 合并、整单结账、跟随主题的小票面板 |
 | **数据导入** | CSV/TXT 编码识别、中文列名映射、逐行校验、错误行号、中文模板下载 |
 | **实时库存** | 商品建档/编辑、卖出 -1、补货 +N、删除/恢复 SKU、库存流水 |
 | **购物篮分析** | 支持度 / 置信度 / 提升度、A→B 与 B→A 方向、三件套、Top-K、利润权重 |
-| **库存与补货** | 指数平滑、安全库存 SS、补货点 ROP、建议补货日/量、ABC × XYZ |
+| **库存与补货** | 四模型滚动回测、安全库存 SS、补货点 ROP、建议补货日/量、ABC × XYZ |
 | **分析报告** | 经营周报、滞销归因、陈列建议、换季推荐、热点映射 |
 | **DeepSeek 联网** | Search 最近联动消息、Fetch 网页正文、来源链接 |
 | **应用内更新** | 检查 GitHub Release、下载当前平台安装包并打开 |
@@ -96,17 +101,17 @@ xattr -dr com.apple.quarantine /Applications/SmartWMS.app
 
 ## 界面预览
 
-### 首页：深色纸墨 / 信号青
+### 浅色首页 · 日出日落自动切换
 
-![首页](screenshots/20-home-qiansi.png)
+![首页](screenshots/110-day.png)
 
-### 收银台：商品列表 + 深色小票
+### 收银台：商品列表与浅色小票
 
-![收银台](screenshots/21-cashier-qiansi.png)
+![收银台](screenshots/110-sale.png)
 
 | 实时库存 | 数据导入 |
 |---|---|
-| ![实时库存](screenshots/24-realtime-qiansi.png) | ![数据导入](screenshots/23-import-qiansi.png) |
+| ![实时库存](screenshots/110-stock.png) | ![数据导入](screenshots/23-import-qiansi.png) |
 
 | 购物篮分析 | 库存与补货 |
 |---|---|
@@ -220,9 +225,13 @@ lift(A,B)       = confidence(A→B) / support(B)
 
 ### 补货
 
+按 SKU 比较指数平滑、加权移动平均、周周期 Holt-Winters 与 Croston-SBA。每轮只使用预测日前的历史，以提前期累计需求的均方根误差选模。风险估计取回测误差和历史波动折算值的均方根。训练不足两周或回测起点少于 7 个时，采用指数平滑及历史波动。
+
+[日常便利店](data/sample/steady) · [周末高峰店](data/sample/weekend) · [低频长尾店](data/sample/sparse) 三组独立模拟数据可用于演示。建议在独立测试库中试用。源码运行时可设置环境变量 `QIANSI_DEMO=weekend`，进入数据导入页载入对应示例。
+
 ```text
-安全库存 SS = z × 需求标准差 × √提前期
-补货点 ROP = 日均销量 × 提前期 + SS
+安全库存 SS = 非负服务系数 × 提前期风险估计
+补货点 ROP = 提前期预测需求 + SS
 建议补货量 = 覆盖（提前期 + 补货周期）的需求 + SS − 现有库存
 ```
 
@@ -297,7 +306,7 @@ Intelligent_Warehousing/
 │
 ├── data/sample/               102 SKU / 27,450 小票 / 83,794 明细
 ├── design/qiansi/             千斯仓储设计规范 / UI 复盘
-├── tests/                     90 个自动化测试
+├── tests/                     99 个自动化测试
 ├── docs/                      需求 / 概要 / 用户手册 / 测试报告 / 发布说明
 └── packaging/                 PyInstaller / macOS / Windows
 ```
@@ -308,16 +317,17 @@ Intelligent_Warehousing/
 
 ```bash
 pytest -q
-# 90 passed
+# 99 passed
 ```
 
 | 文件 | 用例 | 覆盖 |
 |---|---:|---|
-| `test_algorithms.py` | 22 | Apriori、方向性、三件套、利润、补货、ABC/XYZ |
+| `test_algorithms.py` | 24 | Apriori、方向性、三件套、利润、补货、ABC/XYZ |
+| `test_forecast.py` | 4 | 周期、间歇需求、短序列、零销量补齐 |
 | `test_data_layer.py` | 9 | 建表、读写、幂等、配置、清空 |
 | `test_ingest.py` | 12 | 编码、列名、脏数据、只读、中文模板 |
 | `test_seasonal.py` | 7 | 同比、环比、斜率、季节指数 |
-| `test_llm.py` | 19 | 降级、JSON、第三方 API 协议/鉴权/重试 |
+| `test_llm.py` | 22 | 降级、JSON、第三方 API 协议/鉴权/重试 |
 | `test_updater.py` | 5 | 版本比较、资产选择、流式下载 |
 | `test_realtime.py` | 10 | 建档、卖出、补货、删除/恢复、扫码、时间戳 |
 | `test_web_search.py` | 6 | DeepSeek Search / Fetch、鉴权、URL 校验 |
@@ -337,7 +347,7 @@ pytest -q
 | [千斯仓储设计规范](design/qiansi/SPEC_QIANSI.md) | 配色、字体、组件、Qt 落地 |
 | [UI 复盘](design/qiansi/REVIEW.md) | 当前界面 vs 设计目标、改进清单 |
 | [深色配色记录](design/qiansi/DARK_PALETTE.md) | 官网取色与深色映射 |
-| [发布说明 v1.0.8](docs/RELEASE_v1.0.8.md) | 深色界面重做 |
+| [发布说明 v1.1.0](docs/RELEASE_v1.1.0.md) | 昼夜主题与多模型补货 |
 | [发布说明 v1.0.7](docs/RELEASE_v1.0.7.md) | 千斯仓储品牌 + 深度分析 + DeepSeek |
 | [CHANGELOG](CHANGELOG.md) | 版本历史 |
 

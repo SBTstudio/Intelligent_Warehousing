@@ -50,7 +50,7 @@ from app.ui.worker import FunctionWorker
 
 MODEL_CHOICES = ["qwen3:4b", "qwen3:8b", "qwen3:1.7b", "qwen3:0.6b"]
 DEFAULT_API_BASE = "https://api.deepseek.com/v1"
-DEFAULT_API_MODEL = "deepseek-chat"
+DEFAULT_API_MODEL = "deepseek-flash"
 
 
 class SettingsPage(WorkPage):
@@ -152,7 +152,7 @@ class SettingsPage(WorkPage):
         self.cb_api_model.setEditable(True)
         self.cb_api_model.setMinimumWidth(220)
         self.cb_api_model.addItems(
-            ["deepseek-chat", "qwen-plus", "gpt-4o-mini", "moonshot-v1-8k"]
+            ["deepseek-flash", "deepseek-v4-pro", "qwen-plus", "gpt-4o-mini", "moonshot-v1-8k"]
         )
         api_form.addRow("API 模型名", self.cb_api_model)
 
@@ -461,7 +461,7 @@ class SettingsPage(WorkPage):
                 detail = "、".join(models[:8]) if models else "该接口未返回模型列表"
                 self.lbl_api_status.setText(f"连接成功　可用模型：{detail}")
                 self.lbl_stats.setText(
-                    f"第三方 API：{client.config.api_base_url}　模型：{client.config.api_model}"
+                    f"第三方 API：{client.config.api_base_url}　模型：{client.effective_model}"
                 )
             else:
                 current = self.cb_model.currentText().strip()

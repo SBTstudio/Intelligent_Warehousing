@@ -306,3 +306,27 @@ def test_complex_receipt_net_quantity_and_returns():
     assert p.prices["A"] == pytest.approx(7.0 / 3.0)
     assert p.profits["A"] == pytest.approx(7.0 - 3.0)
     assert p.total_revenue == pytest.approx(12.0)
+
+
+def test_sparse_itemsets_keep_original_support_denominator():
+    baskets = [{"A", "B", str(i)} for i in range(3)] + [{"C"}, set()]
+    assert basket.find_frequent_itemsets(baskets, 0, max_len=3, min_count=2) == {
+        frozenset(items): 3 / 5 for items in ("A", "B", "AB")
+    }
+
+
+def test_triple_profit_matches_full_scan():
+    baskets = [set(items) for items in ("ABC", "AB", "AC", "BC", "A")]
+    profiles = [
+        basket.BasketProfile(str(i), items=dict.fromkeys(items, 1),
+                             profits=dict.fromkeys(items, i - 2))
+        for i, items in enumerate(baskets)
+    ]
+    rules = basket.mine_rules(baskets, max_len=3, min_confidence=0, profiles=profiles)
+    assert len(rules) == 12
+    for rule in rules:
+        assert rule.profit_consequent == sum(
+            profile.profits.get(sku, 0)
+            for profile in profiles if set(rule.antecedent.split(" + ")) <= profile.items.keys()
+            for sku in rule.consequent.split(" + ")
+        )

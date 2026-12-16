@@ -434,7 +434,7 @@ DEFAULT_CONFIG = {
     # 第三方 OpenAI 兼容 API（默认关闭，provider=ollama）
     "llm_provider": "ollama",
     "api_base_url": "https://api.deepseek.com/v1",
-    "api_model": "deepseek-chat",
+    "api_model": "deepseek-flash",
     "api_key": "",
     "api_timeout": "60",
     # DeepSeek 独立 Search API；只对第三方 DeepSeek 生效

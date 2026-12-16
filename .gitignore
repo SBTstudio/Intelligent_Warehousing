@@ -27,3 +27,6 @@ backup_*.db
 .idea/
 .vscode/
 *.swp
+
+# 独立演示账本
+data/demo_books/
