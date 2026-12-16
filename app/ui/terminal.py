@@ -9,6 +9,7 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import QMessageBox
 
 from app.core import overview, realtime
+from app.db import schema
 from app.paths import resource_path
 from app.ui.appearance import CITIES
 from app.ui.worker import FunctionWorker
@@ -32,7 +33,19 @@ class Bridge(QObject):
 
     @Slot(result=str)
     def settings(self):
-        return json.dumps([self.window.mode.currentText(), self.window.city.currentText(), APP_VERSION])
+        return json.dumps(
+            [
+                self.window.mode.currentText(),
+                self.window.city.currentText(),
+                APP_VERSION,
+                schema.get_config().get("motion", "auto"),
+            ]
+        )
+
+    @Slot(str)
+    def motion(self, mode):
+        if mode in ("auto", "on", "off"):
+            schema.set_config("motion", mode)
 
     @Slot(str, str)
     def theme(self, mode, city):

@@ -48,6 +48,10 @@ def verify():
             check(time.monotonic() < deadline, "WebEngine or database bridge failed")
             wait(200)
         report = {}
+        js("motionChoice('off')")
+        check(js("document.getAnimations().length") == 0, "motion off")
+        js("motionChoice('on')")
+
         for theme, width, height in [("深色", 1320, 840), ("浅色", 1120, 740)]:
             window.resize(width, height)
             js(f"change('{theme}',false)")
@@ -56,7 +60,7 @@ def verify():
             for page in range(-1, 8):
                 motion = js(f"go({page}); document.getAnimations().map(a=>a.animationName).join(',')")
                 if page == 0:
-                    check(all(k in motion for k in ("slash", "sweep", "enter")), str(motion))
+                    check(all(k in motion for k in ("slash", "sweep", "enter")), f"missing motion: {motion}")
                 wait(620)
                 key = f"{width}-{page}"
                 data = js("""JSON.stringify({

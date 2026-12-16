@@ -76,7 +76,7 @@ function sub(i){
  if(i===4)body='<div class="block">'+title('关联规则','MARKET BASKET')+'<div class="scroll" id="rules">'+ruleTable()+'</div></div>'
  if(i===5)body='<div class="block">'+title('补货建议','REPLENISHMENT')+'<div class="scroll">'+table('编号 商品名称 在库 日均销量 可售天数 预测模型 建议补货量',db.supply.map(s=>[escapeText(s.id),escapeText(s.name),s.stock,s.daily,s.daily?Math.max(0,s.left)+' 天':'—',model[s.model],'<b class="'+(s.urgent?'warn':'')+'">'+s.qty+' 件</b>']))+(db.supply.length?'':'<p class="desc">请先导入库存与小票。</p>')+'</div></div>'
  if(i===6)body='<div class="grid"><div class="block">'+title('今日经营简报','DAILY REPORT')+'<p class="desc">本日共完成 '+db.orders+' 单，销售额 ¥ '+amount(db.days.at(-1))+'。</p>'+entry('01　库存风险',urgent.size+' 种商品已达补货点',btn('查看建议','go(5)'))+entry('02　关联陈列','分析同单购买的商品',btn('查看规则','go(4)'))+'</div><div class="block">'+title('经营指标','SUMMARY')+entry('客单价','PER ORDER',db.orders?'¥ '+amount(db.days.at(-1)/db.orders):'—')+entry('库存总量','ON HAND',stock+' 件')+'</div></div>'
- if(i===7)body='<div class="block">'+title('界面偏好','APPEARANCE')+entry('外观模式','可随时在顶部工具栏切换','<div class="row">'+['深色','浅色','自动'].map(m=>btn(m,"change('"+m+"')")).join('')+'</div>')+entry('日出日落','使用所选城市在本地估算',btn('设置城市','solarPanel()'))+entry('页面切换动效','跟随系统的减少动态效果设置',btn('重播动效','go(7)'))+entry('模型服务','Ollama / DeepSeek / OpenAI',btn('配置 API','tool(13)'))+'</div>'
+ if(i===7)body='<div class="block">'+title('界面偏好','APPEARANCE')+entry('外观模式','可随时在顶部工具栏切换','<div class="row">'+['深色','浅色','自动'].map(m=>btn(m,"change('"+m+"')")).join('')+'</div>')+entry('日出日落','使用所选城市在本地估算',btn('设置城市','solarPanel()'))+entry('页面切换动效','背景展开、斜向扫光与分层入场',motionOptions())+entry('模型服务','Ollama / DeepSeek / OpenAI',btn('配置 API','tool(13)'))+'</div>'
  return `<div class="page"><div class="kicker">0${i+1}　/　${en[i].toUpperCase()}</div><div class="row between"><h1>${pages[i]}</h1>${btn(actions[i]+' ↗','tool('+i+')')}</div>${body}</div>`
 }
 function ruleTable(){
@@ -84,6 +84,21 @@ function ruleTable(){
  return rules.length?table('前件 后件 支持度 置信度 提升度 增量毛利',rules.map(row=>row.map(escapeText))):'<p class="desc">暂无符合阈值的关联规则。</p>'
 }
 let urgent,stock
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+let motionMode='auto'
+function syncMotion(){
+ document.body.classList.toggle('still',motionMode==='off'||(motionMode==='auto'&&reduced.matches))
+}
+function motionChoice(choice){
+ motionMode=choice
+ syncMotion()
+ bridge.motion(choice)
+ go(7)
+}
+reduced.addEventListener('change',syncMotion)
+function motionOptions(){
+ return '<div class="row">'+[['auto','跟随系统'],['on','开启'],['off','关闭']].map(([k,v])=>btn(v,"motionChoice('"+k+"')",motionMode===k?'primary':'')).join('')+'</div>'
+}
 function resumeTerminal(fromCashier){
  if(fromCashier)bridge.ticket(raw=>{
   cart=new Map(JSON.parse(raw).map(p=>[p.sku_id,{name:p.sku_name,count:p.qty,price:p.unit_price}]))
@@ -113,7 +128,7 @@ new QWebChannel(qt.webChannelTransport,ch=>{
  bridge=ch.objects.desktop
  bridge.result.connect(receive)
  bridge.settings(raw=>{
-  const [m,c,v]=JSON.parse(raw);city=c;version=v;change(m,false);go(-1);bridge.refresh('overview')
+  const [m,c,v,effect]=JSON.parse(raw);motionMode=effect;syncMotion();city=c;version=v;change(m,false);go(-1);bridge.refresh('overview')
  })
 })
 

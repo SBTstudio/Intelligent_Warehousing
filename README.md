@@ -17,7 +17,7 @@
 [![Release](https://img.shields.io/github/v/release/SBTstudio/Intelligent_Warehousing)](https://github.com/SBTstudio/Intelligent_Warehousing/releases/latest)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
-[功能](#功能一览) · [截图](#界面预览) · [快速开始](#快速开始) · [算法](#核心算法) · [DeepSeek](#deepseek-联网搜索) · [文档](#文档) · [发布说明](docs/RELEASE_v1.1.1.md)
+[功能](#功能一览) · [截图](#界面预览) · [快速开始](#快速开始) · [算法](#核心算法) · [DeepSeek](#deepseek-联网搜索) · [文档](#文档) · [发布说明](docs/RELEASE_v1.1.2.md)
 
 </div>
 
@@ -29,7 +29,7 @@
 
 [查看最新发布说明](https://github.com/SBTstudio/Intelligent_Warehousing/releases/latest) · [版本记录](CHANGELOG.md)
 
-**v1.1.1** Windows 和 macOS 共用本地 Qt WebEngine 界面，保留原生编辑、导入和模型配置工具。点「快速收银」直接开单，点「进入工作台」查看经营数据。右上角可选深色、浅色或自动模式，自动模式按所选城市离线估算日出和日落。
+**v1.1.2** Windows 和 macOS 共用本地 Qt WebEngine 界面，保留原生编辑、导入和模型配置工具。点「快速收银」直接开单，点「进入工作台」查看经营数据。右上角可选深色、浅色或自动模式，自动模式按所选城市离线估算日出和日落。
 
 
 | 平台 | 安装包 | 说明 |
@@ -359,7 +359,7 @@ pytest -q
 | [千斯仓储设计规范](design/qiansi/SPEC_QIANSI.md) | 配色、字体、组件、Qt 落地 |
 | [UI 复盘](design/qiansi/REVIEW.md) | 当前界面 vs 设计目标、改进清单 |
 | [深色配色记录](design/qiansi/DARK_PALETTE.md) | 官网取色与深色映射 |
-| [发布说明 v1.1.1](docs/RELEASE_v1.1.1.md) | 跨平台界面与 API 布局修复 |
+| [发布说明 v1.1.2](docs/RELEASE_v1.1.2.md) | 跨平台界面与 API 布局修复 |
 | [发布说明 v1.1.0](docs/RELEASE_v1.1.0.md) | 昼夜主题与多模型补货 |
 | [发布说明 v1.0.7](docs/RELEASE_v1.0.7.md) | 千斯仓储品牌 + 深度分析 + DeepSeek |
 | [CHANGELOG](CHANGELOG.md) | 版本历史 |

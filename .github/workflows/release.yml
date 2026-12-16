@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v1.1.1)"
+        description: "Release tag (e.g. v1.1.2)"
         required: true
-        default: "v1.1.1"
+        default: "v1.1.2"
 
 permissions:
   contents: write
@@ -52,7 +52,7 @@ jobs:
             $env:QT_SCALE_FACTOR = $scale
             $p = Start-Process -FilePath "$PWD/dist/SmartWMS-Windows-x64.exe" -ArgumentList "--verify-ui" -Wait -PassThru -WorkingDirectory "$PWD"
             if ($p.ExitCode -ne 0 -or !(Test-Path ui-evidence/layout.json)) {
-              if (Test-Path ui-error.txt) { Get-Content ui-error.txt }
+              if (Test-Path ui-error.txt) { Write-Output "::error::$(Get-Content ui-error.txt | Join-String -Separator ' ')" }
               throw "Windows UI verification failed at $scale"
             }
             Move-Item ui-evidence "evidence/windows-$scale"
@@ -149,8 +149,8 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.tag || github.ref_name }}
-          name: "v1.1.1 — 千斯仓储 · 桌面界面还原与 API 布局修复"
-          body_path: docs/RELEASE_v1.1.1.md
+          name: "v1.1.2 — 千斯仓储 · 桌面界面还原与 API 布局修复"
+          body_path: docs/RELEASE_v1.1.2.md
           files: |
             artifacts/SmartWMS-Windows-x64.exe
             artifacts/SmartWMS-macOS-arm64.dmg
